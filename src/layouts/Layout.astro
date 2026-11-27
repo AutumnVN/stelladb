@@ -328,7 +328,7 @@ if (import.meta.env.SSR) {
 
         function applyData(d) {
             const u = d.discord_user;
-            if (displayEl) displayEl.textContent = u.display_name || '';
+            if (displayEl) displayEl.textContent = u.global_name || '';
             if (usernameEl) usernameEl.textContent = u.username;
 
             let actLabel = '';

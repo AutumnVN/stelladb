@@ -1,4 +1,6 @@
 {
     "singleQuote": true,
-    "printWidth": 500
+    "printWidth": 500,
+    "tabWidth": 4,
+    "astroCompressHTML": "html"
 }

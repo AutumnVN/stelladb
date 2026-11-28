@@ -42,9 +42,7 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [
-            { type: 9, components: [{ type: 10, content: [`## **[${monster.name} | ${diff.name} ${floor.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${monster.icon}.webp` } } },
-        ],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${monster.name} | ${diff.name} ${floor.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${monster.icon}.webp` } } }],
     },
 });
 ---
@@ -61,8 +59,7 @@ const embed = JSON.stringify({
             </a>
             <div class="info">
                 <p class="indent">
-                    {`Type: ${monster.type}`}<br />
-                    Weak:{' '}
+                    {`Type: ${monster.type}`}<br /> Weak:{' '}
                     {monster.weakTo.map((e, i) => (
                         <>
                             {i > 0 && ', '}
@@ -83,15 +80,13 @@ const embed = JSON.stringify({
             <div class="stats">
                 <h2>Stats</h2>
                 <p class="indent">
-                    {
-                        Object.entries(monster.stat).map(([stat, value]) => (
-                            <>
-                                {stat}: {value.toLocaleString('en-US')}
-                                {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
-                                <br />
-                            </>
-                        ))
-                    }
+                    {Object.entries(monster.stat).map(([stat, value]) => (
+                        <>
+                            {stat}: {value.toLocaleString('en-US')}
+                            {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
+                            <br />
+                        </>
+                    ))}
                 </p>
             </div>
         </Fragment>

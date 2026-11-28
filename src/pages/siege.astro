@@ -8,18 +8,13 @@ import { fetchJson } from '@/scripts/fetchJson.js';
 const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/siege.json';
 
 const data = await fetchJson(DATA_URL);
-
 ---
 
 <Layout title="Shadow Siege | stelladb" pagefindIgnore={true}>
     <SearchableGrid placeholder="Search bosses by id/name/season/weakto/resistto" noResultsText="No boss found.">
-        {
-            Object.entries(data).map(([id, siege]) => (
-                <div class="card-item" data-id={id} data-name={`${siege.name} S${siege.seasons.join(',')}`} data-season={siege.seasons.join(',')} data-weakto={siege.weakTo.join(', ')} data-resistto={siege.resistTo}>
-                    <Card href={`/siege/${id}`} name={`${siege.name} S${siege.seasons.join(',')}`} weak={siege.weakTo} resist={siege.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/tracehunt/${siege.icon}.webp`} inset={-30} />
-                </div>
-            ))
-        }
+        {Object.entries(data).map(([id, siege]) => <div class="card-item" data-id={id} data-name={`${siege.name} S${siege.seasons.join(',')}`} data-season={siege.seasons.join(',')} data-weakto={siege.weakTo.join(', ')} data-resistto={siege.resistTo}>
+            <Card href={`/siege/${id}`} name={`${siege.name} S${siege.seasons.join(',')}`} weak={siege.weakTo} resist={siege.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/tracehunt/${siege.icon}.webp`} inset={-30} />
+        </div>)}
     </SearchableGrid>
 </Layout>
 

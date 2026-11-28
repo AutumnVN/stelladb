@@ -57,7 +57,7 @@ if (import.meta.env.SSR) {
 ---
 
 <!doctype html>
-<html lang="en" {...pagefindIgnore ? { 'data-pagefind-ignore': '' } : {}}>
+<html lang="en" {...(pagefindIgnore ? { 'data-pagefind-ignore': '' } : {})}>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=0.5" />
@@ -72,14 +72,12 @@ if (import.meta.env.SSR) {
         <meta property="og:description" content={description} />
         <meta property="og:image" content={image} data-pagefind-default-meta="image[content]" />
         <meta property="og:site_name" content="stelladb.pages.dev" />
-        {
-            bigImage && (
-                <>
-                    <meta name="twitter:card" content="summary_large_image" />
-                    <meta name="twitter:image" content={image} />
-                </>
-            )
-        }
+        {bigImage && (
+            <>
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:image" content={image} />
+            </>
+        )}
         <link rel="sitemap" href="/sitemap-index.xml" />
         <script is:inline id="discord:component-embed" type="application/json" set:html={embedPayload.replace(/</g, '\\u003c')} />
         <script

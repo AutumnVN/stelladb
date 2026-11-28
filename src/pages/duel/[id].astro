@@ -32,9 +32,7 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [
-            { type: 9, components: [{ type: 10, content: [`## **[${duel.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${duel.icon}.webp` } } },
-        ],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${duel.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${duel.icon}.webp` } } }],
     },
 });
 ---
@@ -55,8 +53,7 @@ const embed = JSON.stringify({
             </a>
             <div class="info">
                 <p class="indent">
-                    {`Type: ${duel.type}`}<br />
-                    Weak:{' '}
+                    {`Type: ${duel.type}`}<br /> Weak:{' '}
                     {duel.weakTo.map((e, i) => (
                         <>
                             {i > 0 && ', '}
@@ -84,58 +81,48 @@ const embed = JSON.stringify({
                 <div class="stats">
                     <h2>Stats</h2>
                     <p class="indent">
-                        {
-                            Object.entries(duel.stat).map(([stat, value]) => (
-                                <>
-                                    {stat}: {(value + (typeof value === 'number' ? duel.diff[100][stat] || 0 : '')).toLocaleString('en-US')}
-                                    <br />
-                                </>
-                            ))
-                        }
+                        {Object.entries(duel.stat).map(([stat, value]) => (
+                            <>
+                                {stat}: {(value + (typeof value === 'number' ? duel.diff[100][stat] || 0 : '')).toLocaleString('en-US')}
+                                <br />
+                            </>
+                        ))}
                     </p>
                 </div>
             </section>
 
             <section id="mechanic" class="tab-panel" hidden>
-                {
-                    duel.mechanic.map((group) => (
-                        <div class="mechanic-group">
-                            {group.map((mechanic) => (
-                                <div class="mechanic">
-                                    <div class="mechanic-header">
-                                        <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui_activity/_${duel.activityId}/affix/${mechanic.icon}.webp`} target="_blank">
-                                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui_activity/_${duel.activityId}/affix/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
-                                        </a>
-                                        <h3>
-                                            {mechanic.name} ({mechanic.diff})
-                                        </h3>
-                                    </div>
-                                    <div class="indent">
-                                        <p>{mechanic.desc}</p>
-                                        {!mechanic.effectType?.length ? null : <p class="small">Effect: {mechanic.effectType.join(', ')}</p>}
-                                        {!mechanic.addAttrType?.length ? null : <p class="small">AddAttr: {mechanic.addAttrType.join(', ')}</p>}
-                                        {!mechanic.buffIcon?.length ? null : (
-                                            <p class="small">
-                                                Buff:{' '}
-                                                {mechanic.buffIcon
-                                                    .map((icon) =>
-                                                        icon === 'No Icon' ? (
-                                                            'No Icon'
-                                                        ) : (
-                                                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} target="_blank">
-                                                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} alt={icon} title={icon} width="26" height="36" densities={[1.25]} />
-                                                            </a>
-                                                        ),
-                                                    )
-                                                    .reduce((prev, curr) => [prev, ' ', curr])}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
+                {duel.mechanic.map((group) => <div class="mechanic-group">
+                    {group.map((mechanic) => <div class="mechanic">
+                        <div class="mechanic-header">
+                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui_activity/_${duel.activityId}/affix/${mechanic.icon}.webp`} target="_blank">
+                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui_activity/_${duel.activityId}/affix/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
+                            </a>
+                            <h3>{mechanic.name} ({mechanic.diff})</h3>
                         </div>
-                    ))
-                }
+                        <div class="indent">
+                            <p>{mechanic.desc}</p>
+                            {!mechanic.effectType?.length ? null : <p class="small">Effect: {mechanic.effectType.join(', ')}</p>}
+                            {!mechanic.addAttrType?.length ? null : <p class="small">AddAttr: {mechanic.addAttrType.join(', ')}</p>}
+                            {!mechanic.buffIcon?.length ? null : (
+                                <p class="small">
+                                    Buff:{' '}
+                                    {mechanic.buffIcon
+                                        .map((icon) =>
+                                            icon === 'No Icon' ? (
+                                                'No Icon'
+                                            ) : (
+                                                <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} target="_blank">
+                                                    <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} alt={icon} title={icon} width="26" height="36" densities={[1.25]} />
+                                                </a>
+                                            ),
+                                        )
+                                        .reduce((prev, curr) => [prev, ' ', curr])}
+                                </p>
+                            )}
+                        </div>
+                    </div>)}
+                </div>)}
             </section>
         </Fragment>
     </Page>

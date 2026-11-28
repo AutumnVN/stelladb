@@ -28,53 +28,35 @@ const resistList = resist ? (Array.isArray(resist) ? resist : [resist]) : [];
 <div class={`card-border ${star ? `star${star}` : ''}`}>
     <a href={href} class="card">
         <div class="image" style={image ? `background-image: url(${unoptimized ? image : (await getImage({ src: image, ...(await inferRemoteSize(image).then((size) => (size?.width && size?.height ? (size.width < size.height ? { width: 330, height: (330 * size.height) / size.width } : { height: 330, width: (330 * size.width) / size.height }) : { width: 330, height: 330 }))) })).src}); inset: ${inset}px; background-position: ${position};` : undefined}></div>
-        {
-            name && (
-                <div class="text">
-                    <h2>{name}</h2>
-                    {desc && <p>{desc}</p>}
-                    {
-                        weakList.length > 0 && (
-                            <p>
-                                Weak:{' '}
-                                {weakList.map((item, i) => (
-                                    <>
-                                        {i > 0 && ' '}
-                                        <Icon name={item} />
-                                    </>
-                                ))}
-                            </p>
-                        )
-                    }
-                    {desc2 && <p>{desc2}</p>}
-                    {
-                        resistList.length > 0 && (
-                            <p>
-                                Resist:{' '}
-                                {resistList.map((item, i) => (
-                                    <>
-                                        {i > 0 && ' '}
-                                        <Icon name={item} marginLeft={i === 0 ? 11 : 0} />
-                                    </>
-                                ))}
-                            </p>
-                        )
-                    }
-                </div>
-            )
-        }
-        {
-            charClass && (
-                <div class={`char-info ${charClass.toLowerCase()}`}>
-                    <div class="char-class">{charClass}</div>
-                    {attackType && (
-                        <div class="attack-type">
-                            <Image src={`/${attackType}.avif`} width="16" height="16" alt={attackType} densities={[1.25]} />
-                        </div>
-                    )}
-                </div>
-            )
-        }
+        {name && <div class="text">
+            <h2>{name}</h2>
+            {desc && <p>{desc}</p>}
+            {weakList.length > 0 && <p>
+                Weak:{' '}
+                {weakList.map((item, i) => (
+                    <>
+                        {i > 0 && ' '}
+                        <Icon name={item} />
+                    </>
+                ))}
+            </p>}
+            {desc2 && <p>{desc2}</p>}
+            {resistList.length > 0 && <p>
+                Resist:{' '}
+                {resistList.map((item, i) => (
+                    <>
+                        {i > 0 && ' '}
+                        <Icon name={item} marginLeft={i === 0 ? 11 : 0} />
+                    </>
+                ))}
+            </p>}
+        </div>}
+        {charClass && <div class={`char-info ${charClass.toLowerCase()}`}>
+            <div class="char-class">{charClass}</div>
+            {attackType && <div class="attack-type">
+                <Image src={`/${attackType}.avif`} width="16" height="16" alt={attackType} densities={[1.25]} />
+            </div>}
+        </div>}
     </a>
     {element && <Image class="element" src={`/${element}.avif`} width={elementSize} height={elementSize} alt={element} densities={[1.25]} />}
 </div>

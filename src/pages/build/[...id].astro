@@ -16,12 +16,7 @@ const WORD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/
 const { params, response } = Astro;
 const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
 
-const [data, characterData, itemData, word] = await Promise.all([
-    fetchJson(DATA_URL),
-    fetchJson(CHARACTER_URL),
-    fetchJson(ITEM_URL),
-    fetchJson(WORD_URL),
-]);
+const [data, characterData, itemData, word] = await Promise.all([fetchJson(DATA_URL), fetchJson(CHARACTER_URL), fetchJson(ITEM_URL), fetchJson(WORD_URL)]);
 
 const unpack = unpackPotentialData(id, data);
 if (!unpack) {
@@ -214,14 +209,12 @@ const embed = JSON.stringify({
 <Layout title={`${id} | stelladb`} description={desc} bigImage={isValid} image={isValid ? `https://stelladb.pages.dev/og/build/${id}` : undefined} embed={embed}>
     <SearchInput value={id} placeholder="Build preset id" />
 
-    {
-        isValid && (
-            <>
-                <p>{desc}</p>
-                <div class="build-preview" set:html={html} />
-            </>
-        )
-    }
+    {isValid && (
+        <>
+            <p>{desc}</p>
+            <div class="build-preview" set:html={html} />
+        </>
+    )}
 
     {!isValid && <div class="no-results">Build preset id is not valid</div>}
 </Layout>

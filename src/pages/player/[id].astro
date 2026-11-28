@@ -12,12 +12,7 @@ const players = await fetchJson(PLAYER_INDEX_URL);
 const player = players[id];
 if (!player) return Astro.redirect('/404');
 
-const [seasonData, meta, playerHeadData, characterIdData] = await Promise.all([
-    fetchJson(playerDataUrl(id)),
-    fetchJson(META_URL),
-    fetchJson(PLAYER_HEAD_URL),
-    fetchJson(CHARACTER_ID_URL),
-]);
+const [seasonData, meta, playerHeadData, characterIdData] = await Promise.all([fetchJson(playerDataUrl(id)), fetchJson(META_URL), fetchJson(PLAYER_HEAD_URL), fetchJson(CHARACTER_ID_URL)]);
 
 const seasons = Object.entries(seasonData);
 const iconUrl = playerIconUrl(player.icon, playerHeadData);
@@ -74,29 +69,25 @@ const embed = JSON.stringify({
         </div>
 
         <div class="content">
-            {
-                seasons.map(([season, entry]) => (
-                    <section class="season-section">
-                        <h2>{seasonName(season)}</h2>
-                        <div class="leaderboard-grid">
-                            <div class="grid-row" data-id={entry.Id} data-season={season} tabindex="0" role="button" title="View team details">
-                                <div class="col rank">
-                                    <div class="rank-num">{entry.Rank}</div>
-                                </div>
-
-                                <div class="col player" title={entry.Id}>
-                                    <img class="player-head" src={playerIconUrl(entry.HeadIcon, playerHeadData)} alt={entry.NickName} width="48" height="48" />
-                                    <div class="player-name">{entry.NickName}</div>
-                                </div>
-
-                                <div class="col score">
-                                    <span data-id={entry.Id}>{entry.Score.toLocaleString('en-US')}</span>
-                                </div>
-                            </div>
+            {seasons.map(([season, entry]) => <section class="season-section">
+                <h2>{seasonName(season)}</h2>
+                <div class="leaderboard-grid">
+                    <div class="grid-row" data-id={entry.Id} data-season={season} tabindex="0" role="button" title="View team details">
+                        <div class="col rank">
+                            <div class="rank-num">{entry.Rank}</div>
                         </div>
-                    </section>
-                ))
-            }
+
+                        <div class="col player" title={entry.Id}>
+                            <img class="player-head" src={playerIconUrl(entry.HeadIcon, playerHeadData)} alt={entry.NickName} width="48" height="48" />
+                            <div class="player-name">{entry.NickName}</div>
+                        </div>
+
+                        <div class="col score">
+                            <span data-id={entry.Id}>{entry.Score.toLocaleString('en-US')}</span>
+                        </div>
+                    </div>
+                </div>
+            </section>)}
 
             {seasons.length === 0 && <p class="no-data">No leaderboard data found for this player.</p>}
         </div>
@@ -142,8 +133,7 @@ const embed = JSON.stringify({
             </div>
         `;
 
-        const teamsHtml = entry.Teams
-            .sort((a, b) => a.LevelId - b.LevelId)
+        const teamsHtml = entry.Teams.sort((a, b) => a.LevelId - b.LevelId)
             .map((t, i) => {
                 const levelName = floorData[t.LevelId]?.name;
                 let titleStr = `Team ${i + 1}: `;

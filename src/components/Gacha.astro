@@ -11,17 +11,15 @@ const { demoUrl = '', heading = 'Pull Tracker' } = Astro.props;
     <header class="gacha-header">
         <div>
             <h1>{heading}</h1>
-            {
-                demoUrl ? (
-                    <p>
-                        <a href="/gacha/autumnvn">Click here for demo... oh wait you're already here</a>
-                    </p>
-                ) : (
-                    <p>
-                        <a href="/gacha/autumnvn">Click here for demo</a>
-                    </p>
-                )
-            }
+            {demoUrl ? (
+                <p>
+                    <a href="/gacha/autumnvn">Click here for demo... oh wait you're already here</a>
+                </p>
+            ) : (
+                <p>
+                    <a href="/gacha/autumnvn">Click here for demo</a>
+                </p>
+            )}
         </div>
         <div class="gacha-actions">
             <button id="gacha-import" class="button primary" type="button">Import</button>

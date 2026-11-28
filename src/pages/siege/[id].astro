@@ -50,9 +50,7 @@ const embed = JSON.stringify({
             </a>
             <div class="info">
                 <p class="indent">
-                    {`Season: ${siege.seasons.join(', ')}`}<br />
-                    {`Type: ${siege.type}`}<br />
-                    Weak:{' '}
+                    {`Season: ${siege.seasons.join(', ')}`}<br /> {`Type: ${siege.type}`}<br /> Weak:{' '}
                     {siege.weakTo.map((e, i) => (
                         <>
                             {i > 0 && ', '}
@@ -79,16 +77,14 @@ const embed = JSON.stringify({
             <div class="stats">
                 <h2>Stats</h2>
                 <p class="indent">
-                    {
-                        siege.stat?.length &&
-                            Object.entries(siege.stat[0]).map(([stat, value]) => (
-                                <>
-                                    {stat}: {value.toLocaleString('en-US')}
-                                    {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
-                                    <br />
-                                </>
-                            ))
-                    }
+                    {siege.stat?.length &&
+                        Object.entries(siege.stat[0]).map(([stat, value]) => (
+                            <>
+                                {stat}: {value.toLocaleString('en-US')}
+                                {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
+                                <br />
+                            </>
+                        ))}
                 </p>
             </div>
         </Fragment>

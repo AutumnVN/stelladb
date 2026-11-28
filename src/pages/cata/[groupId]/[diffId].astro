@@ -39,23 +39,12 @@ const embed = JSON.stringify({
 
 <Layout title={`${diff.name} | ${group.name} | stelladb`} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} description={`Weak: ${diff.weakTo.join(', ')}, Resist: ${diff.resistTo.join(', ')}`} pagefindIgnore={true} embed={embed}>
     <SearchableGrid placeholder={`Search ${diff.name} zones by id/name/weakto`} noResultsText="No cataclysm zone found.">
-        {
-            Object.entries(diff.zone).map(([zoneId, zone]) => {
-                const boss = zone.monster.find((m) => m.boss);
+        {Object.entries(diff.zone).map(([zoneId, zone]) => {
+            const boss = zone.monster.find((m) => m.boss);
 
-                return (
-                    <div class="card-item" data-id={zoneId} data-name={zone.name} data-weakto={zone.weakTo.join(', ')}>
-                        <Card
-                            href={`/cata/${groupId}/${diffId}/${zoneId}`}
-                            name={zone.name}
-                            weak={zone.weakTo.length ? zone.weakTo : 'None'}
-                            image={boss ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`}
-                            inset={-30}
-                            charClass={boss && boss.type !== 'Normal' && boss.type}
-                        />
-                    </div>
-                );
-            })
-        }
+            return <div class="card-item" data-id={zoneId} data-name={zone.name} data-weakto={zone.weakTo.join(', ')}>
+                <Card href={`/cata/${groupId}/${diffId}/${zoneId}`} name={zone.name} weak={zone.weakTo.length ? zone.weakTo : 'None'} image={boss ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} inset={-30} charClass={boss && boss.type !== 'Normal' && boss.type} />
+            </div>;
+        })}
     </SearchableGrid>
 </Layout>

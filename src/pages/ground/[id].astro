@@ -32,9 +32,7 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [
-            { type: 9, components: [{ type: 10, content: [`## **[${ground.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${ground.icon}.webp` } } },
-        ],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${ground.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${ground.icon}.webp` } } }],
     },
 });
 ---
@@ -55,8 +53,7 @@ const embed = JSON.stringify({
             </a>
             <div class="info">
                 <p class="indent">
-                    {`Type: ${ground.type}`}<br />
-                    Weak:{' '}
+                    {`Type: ${ground.type}`}<br /> Weak:{' '}
                     {ground.weakTo.map((e, i) => (
                         <>
                             {i > 0 && ', '}
@@ -84,33 +81,27 @@ const embed = JSON.stringify({
                 <div class="stats">
                     <h2>Stats</h2>
                     <p class="indent">
-                        {
-                            Object.entries(ground.diff[0].stat).map(([stat, value]) => (
-                                <>
-                                    {stat}: {value.toLocaleString('en-US')}
-                                    {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
-                                    <br />
-                                </>
-                            ))
-                        }
+                        {Object.entries(ground.diff[0].stat).map(([stat, value]) => (
+                            <>
+                                {stat}: {value.toLocaleString('en-US')}
+                                {stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}
+                                <br />
+                            </>
+                        ))}
                     </p>
                 </div>
             </section>
 
             <section id="mechanic" class="tab-panel" hidden>
-                {
-                    ground.mechanic.map((mechanic) => (
-                        <div class="mechanic">
-                            <div class="mechanic-header">
-                                <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/regionaffix/${mechanic.icon}.webp`} target="_blank">
-                                    <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/regionaffix/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
-                                </a>
-                                <h3>{mechanic.name}</h3>
-                            </div>
-                            <p class="indent">{mechanic.desc}</p>
-                        </div>
-                    ))
-                }
+                {ground.mechanic.map((mechanic) => <div class="mechanic">
+                    <div class="mechanic-header">
+                        <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/regionaffix/${mechanic.icon}.webp`} target="_blank">
+                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/regionaffix/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
+                        </a>
+                        <h3>{mechanic.name}</h3>
+                    </div>
+                    <p class="indent">{mechanic.desc}</p>
+                </div>)}
             </section>
         </Fragment>
     </Page>

@@ -42,40 +42,32 @@ const groups = [
 <Layout title="Team | stelladb">
     <div class="team">
         <SearchableGrid placeholder="Search teams by id/name/character/element/wip" noResultsText="No team found.">
-            {
-                groups.map((group) => (
-                    <>
-                        <div class="element-header" data-group={group.element}>
-                            <Image src={`/${cap(group.element)}.avif`} alt={group.element} title={group.element} width="40" height="40" densities={[1.25]} />
-                            <h2>{cap(group.element)}</h2>
-                        </div>
-                        {group.items.map((team) => {
-                            return (
-                                <div class="card-item" data-id={team.slug} data-name={team.title} data-character={team.character} data-element={team.element} data-wip={team.wip ? 'true' : 'false'}>
-                                    <a class="team-card" href={team.href}>
-                                        <div class="team-card-top">
-                                            <Image class="team-element" src={`/${cap(group.element)}.avif`} alt={group.element} title={group.element} width="28" height="28" densities={[1.25]} />
-                                            <div class="team-text">
-                                                <h3 class="team-name">{team.title}</h3>
-                                            </div>
-                                            {team.wip && (
-                                                <span class="team-wip" title="work in progress">
-                                                    WIP
-                                                </span>
-                                            )}
-                                        </div>
-                                        <div class="team-chars">
-                                            {team.chars.map(({ id: cid, c }) => (
-                                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cid}01_XL.webp`} alt={c.name} title={c.name} width="52" height="52" densities={[1.25]} />
-                                            ))}
-                                        </div>
-                                    </a>
+            {groups.map((group) => (
+                <>
+                    <div class="element-header" data-group={group.element}>
+                        <Image src={`/${cap(group.element)}.avif`} alt={group.element} title={group.element} width="40" height="40" densities={[1.25]} />
+                        <h2>{cap(group.element)}</h2>
+                    </div>
+                    {group.items.map((team) => {
+                        return <div class="card-item" data-id={team.slug} data-name={team.title} data-character={team.character} data-element={team.element} data-wip={team.wip ? 'true' : 'false'}>
+                            <a class="team-card" href={team.href}>
+                                <div class="team-card-top">
+                                    <Image class="team-element" src={`/${cap(group.element)}.avif`} alt={group.element} title={group.element} width="28" height="28" densities={[1.25]} />
+                                    <div class="team-text">
+                                        <h3 class="team-name">{team.title}</h3>
+                                    </div>
+                                    {team.wip && <span class="team-wip" title="work in progress"> WIP </span>}
                                 </div>
-                            );
-                        })}
-                    </>
-                ))
-            }
+                                <div class="team-chars">
+                                    {team.chars.map(({ id: cid, c }) => (
+                                        <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cid}01_XL.webp`} alt={c.name} title={c.name} width="52" height="52" densities={[1.25]} />
+                                    ))}
+                                </div>
+                            </a>
+                        </div>;
+                    })}
+                </>
+            ))}
         </SearchableGrid>
     </div>
 </Layout>

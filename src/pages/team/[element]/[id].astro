@@ -19,10 +19,7 @@ export async function getStaticPaths() {
     const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
     const DISC_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json';
 
-    const [characterData, discData] = await Promise.all([
-        fetchJson(CHARACTER_URL),
-        fetchJson(DISC_URL),
-    ]);
+    const [characterData, discData] = await Promise.all([fetchJson(CHARACTER_URL), fetchJson(DISC_URL)]);
 
     const discIndex = buildNameIndex(discData);
     const charIndex = buildNameIndex(characterData);
@@ -218,263 +215,213 @@ const embed = JSON.stringify({
 <Layout title={`${team.title} | stelladb`} description={team.character} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${tabCharIds[team.tabs.find(isCharTab).id]}01_XL.webp`} embed={embed}>
     <Page>
         <Fragment slot="header">
-            <h1>{team.title} <a href={`https://github.com/AutumnVN/stelladb/edit/main/src/content/team/${team.element}/${team.slug}.md`} title="Edit"><EditIcon /></a></h1>
-            {
-                team.wip && (
-                    <span class="wip" title="work in progress">
-                        WIP
-                    </span>
-                )
-            }
+            <h1>
+                {team.title} <a href={`https://github.com/AutumnVN/stelladb/edit/main/src/content/team/${team.element}/${team.slug}.md`} title="Edit"><EditIcon /></a>
+            </h1>
+            {team.wip && <span class="wip" title="work in progress"> WIP </span>}
             <Tabs>
-                {
-                    team.tabs.map((tab, i) => (
-                        <button data-tab={tab.id} data-left={isCharTab(tab) ? 'character' : 'none'} class={i === 0 ? 'tab active' : 'tab'}>
-                            {baseCharacterName(tab.title)}
-                        </button>
-                    ))
-                }
+                {team.tabs.map((tab, i) => <button data-tab={tab.id} data-left={isCharTab(tab) ? 'character' : 'none'} class={i === 0 ? 'tab active' : 'tab'}>
+                    {baseCharacterName(tab.title)}
+                </button>)}
             </Tabs>
         </Fragment>
 
         <Fragment slot="left">
-            {
-                charTabs.length ? (
-                    charTabs.map((tab) => {
-                        const cid = tabCharIds[tab.id];
-                        const c = getChar(cid);
-                        return (
-                            <div class="left-tab" data-left-for={tab.id} hidden={tab.id !== charTabs[0].id ? true : undefined}>
-                                {c && (
-                                    <a href={`/trekker/${cid}`}>
-                                        <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cid}01_XL.webp`} alt={c.name} title={c.name} width="256" height="340" densities={[1.25]} />
-                                    </a>
-                                )}
-                                <div class="info">
-                                    {c ? (
-                                        <p class="indent">
-                                            {c.star && <Stars star={c.star} />}
-                                            <br />
-                                            {c.element}
-                                            <Icon name={c.element} />
-                                            <br />
-                                            {c.class}
-                                            <Icon name={c.attackType} scale={1} />
-                                            <br />
-                                            {c.tag.map((tag) => (
-                                                <>
-                                                    {tag}
-                                                    <br />
-                                                </>
-                                            ))}
-                                            {c.jpCv}
-                                            <br />
-                                            {c.birthday}
-                                            <br />
-                                            {c.source.length ? (
-                                                <>
-                                                    {c.source.join(', ')}
-                                                    <br />
-                                                </>
-                                            ) : null}
-                                        </p>
-                                    ) : null}
-                                    {c && (
-                                        <a class="wiki" href={`https://stellasora.miraheze.org/wiki/${c.name.replaceAll(' ', '_')}`} target="_blank">
-                                            Open in Wiki <ExternalIcon />
-                                        </a>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })
-                ) : (
-                    <div class="left-tab" data-left-for="">
+            {charTabs.length ? (
+                charTabs.map((tab) => {
+                    const cid = tabCharIds[tab.id];
+                    const c = getChar(cid);
+                    return <div class="left-tab" data-left-for={tab.id} hidden={tab.id !== charTabs[0].id ? true : undefined}>
+                        {c && <a href={`/trekker/${cid}`}>
+                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cid}01_XL.webp`} alt={c.name} title={c.name} width="256" height="340" densities={[1.25]} />
+                        </a>}
                         <div class="info">
-                            <p class="indent">
-                                {team.element[0].toUpperCase() + team.element.slice(1)}
-                                <Icon name={team.element} />
-                            </p>
+                            {c ? (
+                                <p class="indent">
+                                    {c.star && <Stars star={c.star} />}
+                                    <br />
+                                    {c.element}
+                                    <Icon name={c.element} />
+                                    <br />
+                                    {c.class}
+                                    <Icon name={c.attackType} scale={1} />
+                                    <br />
+                                    {c.tag.map((tag) => (
+                                        <>
+                                            {tag}
+                                            <br />
+                                        </>
+                                    ))}
+                                    {c.jpCv}
+                                    <br />
+                                    {c.birthday}
+                                    <br />
+                                    {c.source.length ? (
+                                        <>
+                                            {c.source.join(', ')}
+                                            <br />
+                                        </>
+                                    ) : null}
+                                </p>
+                            ) : null}
+                            {c && <a class="wiki" href={`https://stellasora.miraheze.org/wiki/${c.name.replaceAll(' ', '_')}`} target="_blank"> Open in Wiki <ExternalIcon /> </a>}
                         </div>
+                    </div>;
+                })
+            ) : (
+                <div class="left-tab" data-left-for="">
+                    <div class="info">
+                        <p class="indent">
+                            {team.element[0].toUpperCase() + team.element.slice(1)}
+                            <Icon name={team.element} />
+                        </p>
                     </div>
-                )
-            }
+                </div>
+            )}
         </Fragment>
 
         <Fragment slot="right">
-            {
-                team.tabs.map((tab, i) => (
-                    <section id={tab.id} class="tab-panel" hidden={i === 0 ? undefined : true}>
-                        <h2 class="tab-title">{tab.title}</h2>
-                        {tab.sections.map((section) => {
-                            if (section.type === 'h2') {
-                                return <h2>{section.title}</h2>;
-                            }
-                            if (section.type === 'h3') {
-                                return <h3>{section.title}</h3>;
-                            }
-                            if (section.type === 'p') {
-                                const skillList = [];
-                                let rest = section.text;
-                                let mm;
-                                const SKILL_MACRO = /^skill\[\s*([^\]]*?)\s*\]\s*/;
-                                while ((mm = rest.match(SKILL_MACRO))) {
-                                    const n = mm[1].trim();
-                                    const charId = tabCharIds[tab.id];
-                                    const list = skillIndex.get(`${n}`.toLowerCase());
-                                    const entry = list.find((e) => e.charId === `${charId}`);
-                                    skillList.push({ name: n, entry });
-                                    rest = rest.slice(mm[0].length);
-                                }
-                                const parts = splitMacros(rest);
-                                const hasMacro = parts.some((part) => part.type !== 'text');
-                                const showSkills = skillList.length > 0 && !!rest.trim();
-                                if (!hasMacro && !showSkills) return <p class="indent" set:html={renderInline(section.text)} />;
-                                return (
-                                    <div class="macro-prose">
-                                        {showSkills && skillList.map(({ name, entry }) => <Image src={skillImg(entry.icon)} alt={name} title={name} width="64" height="64" loading="lazy" />)}
-                                        {hasMacro ? (
-                                            <p class="indent">
-                                                {parts.map((part) => {
-                                                    if (part.type === 'asset') return <Image src={assetUrl(part.path)} alt={assetName(part.path)} title={assetName(part.path)} width="64" height="64" />;
-                                                    if (part.type === 'youtube') {
-                                                        const yt = youtubeId(part.url);
-                                                        if (!yt) return <Fragment set:html={renderInline(part.raw)} />;
-                                                        const info = ytInfo?.[yt];
-                                                        return (
-                                                            <span class="yt">
-                                                                <YouTube id={yt} title={info?.title || undefined} posterQuality={info?.posterQuality || 'default'} params={youtubeParams(part.url) || undefined} />
-                                                                {(info?.title || info?.channel) && (
-                                                                    <span class="yt-meta">
-                                                                        {info?.avatar && <Image class="yt-avatar" src={info.avatar} alt="" width="36" height="36" loading="lazy" />}
-                                                                        <span class="yt-text">
-                                                                            {info?.title && <span class="yt-title">{info.title}</span>}
-                                                                            {info?.channel && <span class="yt-channel">{info.channel}</span>}
-                                                                        </span>
-                                                                    </span>
-                                                                )}
-                                                            </span>
-                                                        );
-                                                    }
-                                                    return <Fragment set:html={renderInline(part.text)} />;
-                                                })}
-                                            </p>
-                                        ) : (
-                                            <p class="indent" set:html={renderInline(rest)} />
-                                        )}
-                                    </div>
-                                );
-                            }
-                            if (section.type === 'table') {
-                                return (
-                                    <table class="emblem indent">
-                                        {section.headers.length > 0 && (
-                                            <thead>
-                                                <tr>
-                                                    {section.headers.map((h) => (
-                                                        <th set:html={renderInline(h)} />
-                                                    ))}
-                                                </tr>
-                                            </thead>
-                                        )}
-                                        <tbody>
-                                            {section.rows.map((row) => (
-                                                <tr>
-                                                    {row.map((cell) => (
-                                                        <td set:html={renderInline(cell)} />
-                                                    ))}
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                );
-                            }
-                            if (section.type === 'asset') {
-                                return (
-                                    <div class="inline-images indent">
-                                        {section.items.map((item) => (
-                                            <Image src={assetUrl(item.name)} alt={assetName(item.name)} title={assetName(item.name)} width="64" height="64" />
-                                        ))}
-                                    </div>
-                                );
-                            }
-                            if (section.type === 'youtube') {
-                                return (
-                                    <div class="embeds indent">
-                                        {section.items.map((item) => {
-                                            const yt = youtubeId(item.name);
-                                            if (!yt) return <p class="indent">{item.name}</p>;
+            {team.tabs.map((tab, i) => <section id={tab.id} class="tab-panel" hidden={i === 0 ? undefined : true}>
+                <h2 class="tab-title">{tab.title}</h2>
+                {tab.sections.map((section) => {
+                    if (section.type === 'h2') {
+                        return <h2>{section.title}</h2>;
+                    }
+                    if (section.type === 'h3') {
+                        return <h3>{section.title}</h3>;
+                    }
+                    if (section.type === 'p') {
+                        const skillList = [];
+                        let rest = section.text;
+                        let mm;
+                        const SKILL_MACRO = /^skill\[\s*([^\]]*?)\s*\]\s*/;
+                        while ((mm = rest.match(SKILL_MACRO))) {
+                            const n = mm[1].trim();
+                            const charId = tabCharIds[tab.id];
+                            const list = skillIndex.get(`${n}`.toLowerCase());
+                            const entry = list.find((e) => e.charId === `${charId}`);
+                            skillList.push({ name: n, entry });
+                            rest = rest.slice(mm[0].length);
+                        }
+                        const parts = splitMacros(rest);
+                        const hasMacro = parts.some((part) => part.type !== 'text');
+                        const showSkills = skillList.length > 0 && !!rest.trim();
+                        if (!hasMacro && !showSkills) return <p class="indent" set:html={renderInline(section.text)} />;
+                        return <div class="macro-prose">
+                            {showSkills && skillList.map(({ name, entry }) => <Image src={skillImg(entry.icon)} alt={name} title={name} width="64" height="64" loading="lazy" />)}
+                            {hasMacro ? (
+                                <p class="indent">
+                                    {parts.map((part) => {
+                                        if (part.type === 'asset') return <Image src={assetUrl(part.path)} alt={assetName(part.path)} title={assetName(part.path)} width="64" height="64" />;
+                                        if (part.type === 'youtube') {
+                                            const yt = youtubeId(part.url);
+                                            if (!yt) return <Fragment set:html={renderInline(part.raw)} />;
                                             const info = ytInfo?.[yt];
-                                            return (
-                                                <span class="yt">
-                                                    <YouTube id={yt} title={info?.title || undefined} posterQuality={info?.posterQuality || 'default'} params={youtubeParams(item.name) || undefined} />
-                                                    {(info?.title || info?.channel) && (
-                                                        <span class="yt-meta">
-                                                            {info?.avatar && <Image class="yt-avatar" src={info.avatar} alt="" width="36" height="36" loading="lazy" />}
-                                                            <span class="yt-text">
-                                                                {info?.title && <span class="yt-title">{info.title}</span>}
-                                                                {info?.channel && <span class="yt-channel">{info.channel}</span>}
-                                                            </span>
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            );
-                                        })}
+                                            return <span class="yt">
+                                                <YouTube id={yt} title={info?.title || undefined} posterQuality={info?.posterQuality || 'default'} params={youtubeParams(part.url) || undefined} />
+                                                {(info?.title || info?.channel) && <span class="yt-meta">
+                                                    {info?.avatar && <Image class="yt-avatar" src={info.avatar} alt="" width="36" height="36" loading="lazy" />}
+                                                    <span class="yt-text">
+                                                        {info?.title && <span class="yt-title">{info.title}</span>}
+                                                        {info?.channel && <span class="yt-channel">{info.channel}</span>}
+                                                    </span>
+                                                </span>}
+                                            </span>;
+                                        }
+                                        return <Fragment set:html={renderInline(part.text)} />;
+                                    })}
+                                </p>
+                            ) : (
+                                <p class="indent" set:html={renderInline(rest)} />
+                            )}
+                        </div>;
+                    }
+                    if (section.type === 'table') {
+                        return <table class="emblem indent">
+                            {section.headers.length > 0 && <thead>
+                                <tr>
+                                    {section.headers.map((h) => (
+                                        <th set:html={renderInline(h)} />
+                                    ))}
+                                </tr>
+                            </thead>}
+                            <tbody>
+                                {section.rows.map((row) => <tr>
+                                    {row.map((cell) => (
+                                        <td set:html={renderInline(cell)} />
+                                    ))}
+                                </tr>)}
+                            </tbody>
+                        </table>;
+                    }
+                    if (section.type === 'asset') {
+                        return <div class="inline-images indent">
+                            {section.items.map((item) => (
+                                <Image src={assetUrl(item.name)} alt={assetName(item.name)} title={assetName(item.name)} width="64" height="64" />
+                            ))}
+                        </div>;
+                    }
+                    if (section.type === 'youtube') {
+                        return <div class="embeds indent">
+                            {section.items.map((item) => {
+                                const yt = youtubeId(item.name);
+                                if (!yt) return <p class="indent">{item.name}</p>;
+                                const info = ytInfo?.[yt];
+                                return <span class="yt">
+                                    <YouTube id={yt} title={info?.title || undefined} posterQuality={info?.posterQuality || 'default'} params={youtubeParams(item.name) || undefined} />
+                                    {(info?.title || info?.channel) && <span class="yt-meta">
+                                        {info?.avatar && <Image class="yt-avatar" src={info.avatar} alt="" width="36" height="36" loading="lazy" />}
+                                        <span class="yt-text">
+                                            {info?.title && <span class="yt-title">{info.title}</span>}
+                                            {info?.channel && <span class="yt-channel">{info.channel}</span>}
+                                        </span>
+                                    </span>}
+                                </span>;
+                            })}
+                        </div>;
+                    }
+                    if (section.type === 'skill') {
+                        return <div class="inline-images indent">
+                            {section.items.map((item) => (
+                                <Image src={skillImg(item.id)} alt={item.name} title={item.name} width="64" height="64" loading="lazy" />
+                            ))}
+                        </div>;
+                    }
+                    if (section.type === 'pot' || section.type === 'disc') {
+                        const isPot = section.type === 'pot';
+                        const isDisc = section.type === 'disc';
+                        return <div class={isDisc ? 'disc-list indent' : 'inline-images indent'}>
+                            {section.items.map((item) => {
+                                if (isDisc) {
+                                    const discName = item.data.name;
+                                    return <div class="disc-wrap">
+                                        <Card href={`/disc/${item.id}`} name={discName} star={item.data.star} image={discImg(item.id)} element={item.data.element} />
+                                        {item.level != null && <div class="c-badge">C{lv(item)}</div>}
+                                    </div>;
+                                }
+                                if (section.type === 'skill') {
+                                    return <Image src={skillImg(item.id)} alt={item.name} title={item.name} width="64" height="64" loading="lazy" />;
+                                }
+                                const def = findPotDef(item.id);
+                                const descHtml = potDescHtml(def, item.level);
+                                return <a class="tooltip" href={isPot ? potImg(item.id) : skillImg(item.id)} target="_blank" rel="noreferrer">
+                                    <Image src={isPot ? potImg(item.id) : skillImg(item.id)} alt={item.name} title={item.name} width="120" height={isPot ? 153 : 120} loading="lazy" />
+                                    {item.level != null && <div class="level-overlay">{lv(item)}</div>}
+                                    <div class="tooltip-text">
+                                        <div class="tooltip-name">
+                                            {item.name}
+                                            {isPot && item.level != null && ` ${item.level}`}
+                                        </div>
+                                        {!isPot && item.level != null && <div class="tooltip-level">Level {item.level}</div>}
+                                        {descHtml && <div class="tooltip-desc" set:html={descHtml} />}
                                     </div>
-                                );
-                            }
-                            if (section.type === 'skill') {
-                                return (
-                                    <div class="inline-images indent">
-                                        {section.items.map((item) => (
-                                            <Image src={skillImg(item.id)} alt={item.name} title={item.name} width="64" height="64" loading="lazy" />
-                                        ))}
-                                    </div>
-                                );
-                            }
-                            if (section.type === 'pot' || section.type === 'disc') {
-                                const isPot = section.type === 'pot';
-                                const isDisc = section.type === 'disc';
-                                return (
-                                    <div class={isDisc ? 'disc-list indent' : 'inline-images indent'}>
-                                        {section.items.map((item) => {
-                                            if (isDisc) {
-                                                const discName = item.data.name;
-                                                return (
-                                                    <div class="disc-wrap">
-                                                        <Card href={`/disc/${item.id}`} name={discName} star={item.data.star} image={discImg(item.id)} element={item.data.element} />
-                                                        {item.level != null && <div class="c-badge">C{lv(item)}</div>}
-                                                    </div>
-                                                );
-                                            }
-                                            if (section.type === 'skill') {
-                                                return <Image src={skillImg(item.id)} alt={item.name} title={item.name} width="64" height="64" loading="lazy" />;
-                                            }
-                                            const def = findPotDef(item.id);
-                                            const descHtml = potDescHtml(def, item.level);
-                                            return (
-                                                <a class="tooltip" href={isPot ? potImg(item.id) : skillImg(item.id)} target="_blank" rel="noreferrer">
-                                                    <Image src={isPot ? potImg(item.id) : skillImg(item.id)} alt={item.name} title={item.name} width="120" height={isPot ? 153 : 120} loading="lazy" />
-                                                    {item.level != null && <div class="level-overlay">{lv(item)}</div>}
-                                                    <div class="tooltip-text">
-                                                        <div class="tooltip-name">
-                                                            {item.name}
-                                                            {isPot && item.level != null && ` ${item.level}`}
-                                                        </div>
-                                                        {!isPot && item.level != null && <div class="tooltip-level">Level {item.level}</div>}
-                                                        {descHtml && <div class="tooltip-desc" set:html={descHtml} />}
-                                                    </div>
-                                                </a>
-                                            );
-                                        })}
-                                    </div>
-                                );
-                            }
-                            return null;
-                        })}
-                    </section>
-                ))
-            }
+                                </a>;
+                            })}
+                        </div>;
+                    }
+                    return null;
+                })}
+            </section>)}
         </Fragment>
     </Page>
 </Layout>

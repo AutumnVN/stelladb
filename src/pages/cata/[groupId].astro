@@ -37,12 +37,8 @@ const embed = JSON.stringify({
 
 <Layout title={`${group.name} | stelladb`} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${group.icon}.webp`} description={group.name} pagefindIgnore={true} embed={embed}>
     <SearchableGrid placeholder={`Search ${group.name} stages by id/name/weakto/resistto`} noResultsText="No cataclysm stage found.">
-        {
-            Object.entries(group.diff).map(([id, diff]) => (
-                <div class="card-item" data-id={id} data-name={diff.name} data-weakto={diff.weakTo.join(', ')} data-resistto={diff.resistTo.join(', ')}>
-                    <Card href={`/cata/${groupId}/${id}`} name={diff.name} weak={diff.weakTo} resist={diff.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} />
-                </div>
-            ))
-        }
+        {Object.entries(group.diff).map(([id, diff]) => <div class="card-item" data-id={id} data-name={diff.name} data-weakto={diff.weakTo.join(', ')} data-resistto={diff.resistTo.join(', ')}>
+            <Card href={`/cata/${groupId}/${id}`} name={diff.name} weak={diff.weakTo} resist={diff.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} />
+        </div>)}
     </SearchableGrid>
-</Layout>;
+</Layout>

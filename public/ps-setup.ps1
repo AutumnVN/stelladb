@@ -135,7 +135,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force '__SSDATA__\EN\bin','__SSDATA__\EN\language'; Copy-Item -Recurse -Force '__NEBULA__\resources\bin','__NEBULA__\resources\language' '__SSDATA__\EN\'"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach ($part in 'bin','language') { $target = Join-Path '__NEBULA__\resources' $part; if (Test-Path $target) { Remove-Item -Recurse -Force $target } }; Copy-Item -Recurse -Force '__SSDATA__\EN\bin','__SSDATA__\EN\language' '__NEBULA__\resources'"
 if errorlevel 1 (
     echo copy failed
     exit /b 1
@@ -469,8 +469,8 @@ function Invoke-PsSetup {
     Write-Note 'first run moves your existing live data into stellasora-login\live automatically.'
     Write-Host ''
     Write-Host '  ps resources.bat' -ForegroundColor White
-    Write-Note 'force-pulls ss-data (discards local changes), then replaces its EN\bin and'
-    Write-Note 'EN\language with the ones in Nebula\resources.'
+    Write-Note 'force-pulls ss-data (discards local changes), then replaces the bin and'
+    Write-Note 'language tables in Nebula\resources with the ones in ss-data\EN.'
     Write-Note 'use it when the game updates new patch.'
     Write-Host ''
     Write-Host '  ps rebuild.bat' -ForegroundColor White

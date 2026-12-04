@@ -265,6 +265,9 @@ the text says the target takes more surfing skill dmg but the buff is actually o
 # Nazuna > Clean Sweep
 auto attacks within 1s after throwing a golden egg are skipped before the 20% roll, so eggs are at least ~1s apart
 
+# Kaede > Sisterly Composure
+sisterly composure also gives kaede an extra dodge
+
 # Suntide Willow > Skill: Luminous Leaper
 the bubble frog's squad atk buff has a hidden 1s cooldown
 

@@ -31,6 +31,7 @@ const {
     props: { char, itemData, word, allCharData },
 } = Astro;
 const isUnreleased = /^\d+/.test(char.name);
+const classLine = [char.class, char.attackType].filter(Boolean).join(' ');
 
 if (char.tag[0] === char.class) {
     char.tag.shift();
@@ -132,7 +133,7 @@ const teamsByElement = matchingTeams.reduce((acc, team) => {
     return acc;
 }, {});
 
-const embedLines = [char.star && `${char.star}★`, char.element, `${char.class} ${char.attackType}`, ...char.tag, char.jpCv, char.birthday, char.source.length && char.source.join(', ')].filter(Boolean);
+const embedLines = [char.star && `${char.star}★`, char.element, classLine, ...char.tag, char.jpCv, char.birthday, char.source.length && char.source.join(', ')].filter(Boolean);
 const embedContent = [`## **[${char.name}](${Astro.url.href})**`, ...embedLines].join('  \n');
 
 const embed = JSON.stringify({
@@ -153,7 +154,7 @@ const embed = JSON.stringify({
 });
 ---
 
-<Layout title={`${char.name} | stelladb`} image={isUnreleased ? undefined : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} description={`${char.star}★ ${char.element} ${char.class} ${char.attackType} ${char.tag.join(' ')}`} embed={embed}>
+<Layout title={`${char.name} | stelladb`} image={isUnreleased ? undefined : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} description={`${char.star}★ ${char.element} ${classLine} ${char.tag.join(' ')}`} embed={embed}>
     <Page data-json={JSON.stringify(char)} data-item={JSON.stringify(itemData)} data-word={JSON.stringify(word)}>
         <Fragment slot="header">
             <h1>{char.name}</h1>

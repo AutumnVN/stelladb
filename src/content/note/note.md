@@ -64,9 +64,6 @@ the level 9 number is a lot lower than level 8 lmao
 # Shimiao > Rain Whisper: Light
 the next water blade gets the bonus every 1.4s instead of the 1.5s the text says
 
-# Shimiao > Full Preparation
-the buff needs at least 3 slowed targets, not the 2 or more in the text (CN/TW/JP say "more than 2"), and it is only wrong in en and kr, the third-world server isnt alone this time
-
 # Shimiao > Wave Rider
 above 90% target hp the ult dmg bonus is 0 instead of the minimum listed in the text, because the top hp bracket is mapped to 0
 
@@ -148,9 +145,6 @@ this pot gives atk at level 1 and gives auto attack dmg instead at level 2+
 # Freesia > Elemental Sublimation
 the ult dmg bonus from each main skill cast also stacks up to 3 times
 
-# Freesia > Frost Gift
-the elite/boss bonus only triggers from main skill hits
-
 # Freesia > Desperate Counterattack
 the energy gain cooldown is 10s, not the 5s in the text
 
@@ -199,17 +193,11 @@ the extra hit deals 51% to 296% (hiddenparam1) of minova's atk, not the 55% to 2
 # Nazuka > Youth: Annihilation
 the flower petal has a 10% chance to instantly kill a normal target, not the 15% in the text
 
-# Nazuka > Flower Formation: Convergence
-the extra dmg needs 3 targets inside the flower formation, not the 2 or more in the text (CN/KR say "more than 2", TW/JP say "3 or more"), and it is only wrong in en, truly a third-world server moment
-
 # Mistique > Abominable Fester
 the phantom's dmg buff and stun have a hidden 1.5s cooldown
 
 # Eleanor > Flicker Sequence
 decreases dodge cooldown by 30%, not the 25% in the text
-
-# Eleanor > Chain Detonation
-the text says each jump slam gets 1 extra explosion, but it actually gets 1 more than the previous slam, so the first slam gets none and every later slam gets more, so you get 36 extras total instead of 9, and it is only wrong in en, truly a third-world server moment
 
 # Eleanor > Precision Calibration
 the buff is only applied to hits on the normal attack slot so it doesnt increase wraith's whirlwind aa dmg, which is tagged as skill slot
@@ -265,9 +253,6 @@ it stacks from any of laru's skill dmg hits, not only main skill, so the rest of
 # Laru > Electric Chain
 chain lightning only comes from mark triggers whose hit has the 150_P09 tag, so sky rend, aerial suspension and arc chain laser's extra hits and explosion trigger the mark without proccing it
 
-# Laru > Radiant Ascent
-the dmg bonus also applies to stunned, frozen and other control-lost targets, not just airborne ones, because the check is isLostControl
-
 # Laru > Lancefall: Electro Bind
 the 5 energy also has a hidden 2s cooldown, and lancefall: light realm's lance ticks cannot trigger it because only the ultimate hit carries the 150_Ultra_P42 tag
 
@@ -289,9 +274,6 @@ summoning a new bubble frog removes foam echo's atk buff from willow herself, bu
 # Firstlight Noya > Dawnflare
 radiance flurry can't be granted again until 8s after the last use, and the granted skill expires after 10s and all 17 glows are lost if it isn't used
 
-# Steam Syndrome > Aromatic Steam
-the text leaves out that the second effect only boosts aqua trekkers' skill hits, and it is only wrong in en, truly a third-world server moment
-
 # Soaring Blue > Horn of Departure
 the skill dmg bonus from bright tide stacks applies to any teammate's damage, not just aqua trekkers
 
@@ -299,16 +281,10 @@ the skill dmg bonus from bright tide stacks applies to any teammate's damage, no
 the ventus dmg buff triggers when any ventus trekker gains a shield, not just the main ventus trekker, so a support's shield also gives the whole team the buff
 
 # Fireworks > Fireworks
-the max stack debuff is generic auto attack dmg taken instead of ignis auto attack dmg taken (wow the text doesnt even mention taken), so other elements auto attacks also benefit
+the max stack debuff is generic auto attack dmg taken instead of ignis auto attack dmg taken, so other elements auto attacks also benefit
 
 # United by Fate > Moment of Unity
 the extra dmg from every 10 kills is supposed to stack up to 10 times but the buff is reset to 1 stack each time, so it never stacks
-
-# Meowing Cat God > Cat God's Penalty
-doesnt apply to boss blitz and finale echoing, I REPEAT IT DOESNT APPLY TO BOSS BLITZ AND FINALE ECHOING
-
-# Summer Afternoon Rain > Dancing Waters
-doesnt apply to boss blitz and finale echoing, I REPEAT IT DOESNT APPLY TO BOSS BLITZ AND FINALE ECHOING
 
 # Colors Pierce the Grey > Street Spirit
 the dmg reduction doesnt work because it is wrongly assigned to aqua dmg taken instead of final dmg taken
@@ -316,26 +292,11 @@ the dmg reduction doesnt work because it is wrongly assigned to aqua dmg taken i
 # Sword Against Stream > Splashing Moves
 the 15s cooldown is not implemented, it can trigger again as soon as the 10s atk buff expires
 
-# Sword Against Stream > Water Mirror
-doesnt apply to boss blitz and finale echoing, I REPEAT IT DOESNT APPLY TO BOSS BLITZ AND FINALE ECHOING
-
 # Daylight Garden > Swaying Petals
 the hit counter counts any teammate's damage, not just the main ventus trekker's, so support damage also triggers the ventus dmg taken debuff
 
-# The Clash of Blade and Axe > Surging Slash
-doesnt apply to boss blitz and finale echoing, I REPEAT IT DOESNT APPLY TO BOSS BLITZ AND FINALE ECHOING
-
 # Dream Factory of ☆Truth > Dream Factory of ☆Truth
 corrosion never applies its umbra dmg taken debuff because its effect is set to hit an enemy target, which is empty when the buff is applied, so it does nothing, though the icon can still appear
-
-# Dancing with the Bones > Buried Past
-the text says atk but the actual effect is skill dmg, and it is only wrong in en, truly a third-world server moment
-
-# Veiled Dawn of Spring > Blossom's Requiring
-the text says dmg but the hit counter only counts skill dmg, and it is only wrong in en, truly a third-world server moment
-
-# Petals of Blooming Mirage > Lunar Mirage
-the text says auto attack crit dmg but the actual effect is skill crit dmg, and it is only wrong in en, truly a third-world server moment
 
 # Phantom of the Banquet > Umbral Harmony
 at level 4, the per-stack ultimate dmg bonus is missing because of an id typo (4051044 instead of 4050144), so you only get the skill dmg part

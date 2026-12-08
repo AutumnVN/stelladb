@@ -527,6 +527,7 @@ const embed = JSON.stringify({
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
                                 <p>{pot.desc}</p>
+                                {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
                                         Damage:{' '}
@@ -571,6 +572,7 @@ const embed = JSON.stringify({
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
                                 <p>{pot.desc}</p>
+                                {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
@@ -616,6 +618,7 @@ const embed = JSON.stringify({
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
                                 <p>{pot.desc}</p>
+                                {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
@@ -661,6 +664,7 @@ const embed = JSON.stringify({
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
                                 <p>{pot.desc}</p>
+                                {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
                                         Damage:{' '}
@@ -705,6 +709,7 @@ const embed = JSON.stringify({
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
                                 <p>{pot.desc}</p>
+                                {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">

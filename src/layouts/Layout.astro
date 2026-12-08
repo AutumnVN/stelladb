@@ -35,7 +35,6 @@ const fallbackEmbed = JSON.stringify({
                 type: 1,
                 components: [
                     { type: 2, style: 5, label: 'Leaderboard', url: abs('/lb') },
-                    { type: 2, style: 5, label: 'Team', url: abs('/team') },
                     { type: 2, style: 5, label: 'Pull Tracker', url: abs('/gacha') },
                 ],
             },
@@ -101,10 +100,8 @@ if (import.meta.env.SSR) {
                 <a href="/trekker" data-astro-prefetch>Trekker</a>
                 <a href="/disc" data-astro-prefetch>Disc</a>
                 <a href="/banner" data-astro-prefetch>Banner</a>
-                <a href="/lb" class="nav-break" data-astro-prefetch>Leader<br />board</a>
-                <a href="/player" data-astro-prefetch>Player</a>
-                <a href="/team" data-astro-prefetch>Team</a>
-                <a href="/gacha" class="nav-break" data-astro-prefetch>Pull <br />Tracker</a>
+                <a href="/lb" data-astro-prefetch>Leaderboard</a>
+                <a href="/gacha" data-astro-prefetch>Pull Tracker</a>
                 <details>
                     <summary>Monster</summary>
                     <div>
@@ -124,6 +121,7 @@ if (import.meta.env.SSR) {
                         <a href="/bug" data-astro-prefetch>Bug List</a>
                         <a href="/build" data-astro-prefetch>Build Preset</a>
                         <a href="/emblem" data-astro-prefetch>Emblem</a>
+                        <a href="/player" data-astro-prefetch>Player</a>
                         <a href="/unreleased" data-astro-prefetch>Unreleased</a>
                         <a href="/infodoc">Infodoc</a>
                         <a href="https://docs.google.com/document/d/18NrprCI7NJvOeBswQw6Y3xcG0bXW6HXjj5pLHzCehHY" target="_blank">Damage Formula <ExternalIcon /></a>
@@ -545,15 +543,6 @@ if (import.meta.env.SSR) {
 
             a {
                 padding: 0.5rem 0.5rem;
-
-                &.nav-break {
-                    line-height: 1.1;
-                    text-align: center;
-
-                    br {
-                        display: none;
-                    }
-                }
             }
 
             details {
@@ -599,12 +588,6 @@ if (import.meta.env.SSR) {
                     }
                 }
             }
-        }
-    }
-
-    @media (max-width: 800px) {
-        nav .navlinks a.nav-break br {
-            display: block;
         }
     }
 

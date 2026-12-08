@@ -1,6 +1,4 @@
 // @ts-nocheck
-import { parseFrontmatter, renderInline } from './team.js';
-
 const NOTE_FILE = import.meta.glob('../content/note/**/*.md', { query: '?raw', import: 'default', eager: true });
 const ORDER_RE = /^\s*\d+\s*(?:[.)]\s*)?/;
 const HEADING_RE = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
@@ -9,6 +7,84 @@ const INDENT_CLASS_RE = /\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 
 let index = null;
+
+const escHtml = (s) =>
+    String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+const attrEsc = (s) =>
+    String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+function inlineBold(text) {
+    return text.replace(/\*\*([^*]+?)\*\*/g, (_, t) => `<strong>${inlineBold(t) || t}</strong>`);
+}
+
+function inlineCode(text) {
+    return text.replace(/`([^`\r\n]+)`/g, (_, t) => `<code>${attrEsc(t)}</code>`);
+}
+
+function renderInline(text) {
+    if (text == null) return '';
+    let out = escHtml(String(text));
+
+    const ESC = '\u0001';
+    const escs = [];
+    out = out.replace(/\\([*_~`])/g, (m, c) => {
+        const ph = ESC + escs.length + ESC;
+        escs.push(c);
+        return ph;
+    });
+
+    out = out.replace(/\b(red|orange|yellow|green|blue|indigo|purple|brown)\[((?:[^\[\]]|\[[^\[\]]*\])*)\]/g, (_, name, t) => `<span style="color: var(--${name})">${t}</span>`);
+    out = out.replace(/!\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, alt, url) => `<img src="${attrEsc(url)}" alt="${attrEsc(alt)}" />`);
+    out = out.replace(/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, url) => `<a href="${attrEsc(url)}" target="_blank" rel="noreferrer">${inlineBold(label) || label}</a>`);
+    out = inlineCode(out);
+    out = inlineBold(out);
+    out = out.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s),.!?]|$)/g, (_, pre, t) => `${pre}<em>${inlineBold(t) || t}</em>`);
+    out = out.replace(/(^|[\s(])(?<!_)_([^_\s][^_]*?)_(?=[\s),.!?]|$)/g, (_, pre, t) => `${pre}<em>${inlineBold(t) || t}</em>`);
+    out = out.replace(/~~([^~\r\n]+?)~~/g, (_, t) => `<del>${inlineBold(t) || t}</del>`);
+    out = out.replace(/__([^_\r\n]+?)__/g, (_, t) => `<u>${inlineBold(t) || t}</u>`);
+
+    out = out.replace(new RegExp(ESC + '(\\d+)' + ESC, 'g'), (_, i) => escs[Number(i)]);
+    out = out.replace(/\r?\n/g, '<br />');
+    return out;
+}
+
+export function slugify(text) {
+    return (
+        String(text || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'untitled'
+    );
+}
+
+function parseFrontmatter(raw) {
+    const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+    if (!m) return { frontmatter: {}, body: raw };
+    const frontmatter = {};
+    for (const line of m[1].split(/\r?\n/)) {
+        const i = line.indexOf(':');
+        if (i === -1) continue;
+        const key = line.slice(0, i).trim();
+        let value = line.slice(i + 1).trim();
+        if (value === 'true') value = true;
+        else if (value === 'false') value = false;
+        else if (value.startsWith('//')) value = null;
+        else value = value.replace(/^(['"])(.*)\1$/, '$2');
+        frontmatter[key] = value;
+    }
+    return { frontmatter, body: raw.slice(m[0].length) };
+}
 
 function normalizeTitle(text) {
     return String(text ?? '')

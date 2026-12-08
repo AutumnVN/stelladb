@@ -211,6 +211,9 @@ burning a target with 4 stacks of ink also gives chixia 30% attack speed for 10s
 # Chixia > Blazing Rainbow Array
 the text says 272% skill dmg but the buff only stacks 3 times at 68% each (game tried to give 4 stacks but the buff cap at 3 stacks), so the real max is 204%
 
+# Chixia > Ink Brilliance
+critical hits during the main skill only extend the attack buff, not the skill itself, so the skill still lasts 3s (6s with sleepless flame)
+
 # Cosette > Nightscar Trace
 the cooldown reduction and claw marks also have a hidden 0.5s cooldown between triggers
 

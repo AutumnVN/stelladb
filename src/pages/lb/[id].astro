@@ -74,6 +74,7 @@ const embed = JSON.stringify({
     const escapeHtml = (value) => `${value}`.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     const MONTH_INDEX = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
     const MESSAGE_TIME = /(?:\bby\s+)?([A-Za-z]{3})\.?\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})\s*\(UTC([+-]\d{1,2})\)/;
+    const formatAbsoluteTime = (time) => time.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const messageHtml = (message) => {
         const match = message.match(MESSAGE_TIME);
         const month = match ? MONTH_INDEX[match[1].toLowerCase()] : undefined;
@@ -83,7 +84,7 @@ const embed = JSON.stringify({
         const time = Date.UTC(+year, month, +day, +hour, +minute) - +offset * 60 * 60 * 1000;
         const before = message.slice(0, match.index);
         const after = message.slice(match.index + match[0].length);
-        return `${escapeHtml(before)}<span class="update-time" data-time="${time}"></span>${escapeHtml(after)}`;
+        return `${escapeHtml(before)}<span class="update-time" data-time="${time}">${escapeHtml(formatAbsoluteTime(new Date(time)))}</span>${escapeHtml(after)}`;
     };
     const pageEl = document.querySelector('.lb-page');
     const isBB = /^bb/.test(id);
@@ -497,7 +498,8 @@ const embed = JSON.stringify({
 
     function updateDisplayedTime() {
         document.querySelectorAll('.region-data:not([hidden]) .update-time').forEach((el) => {
-            el.textContent = formatRelativeTime(new Date(+el.dataset.time));
+            const time = new Date(+el.dataset.time);
+            el.textContent = `${formatAbsoluteTime(time)} (${formatRelativeTime(time)})`;
         });
     }
     updateDisplayedTime();

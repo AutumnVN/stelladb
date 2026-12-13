@@ -122,6 +122,35 @@ export const nav = `
     </nav>
 `;
 
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1otsS2C1RkXLaFSvp2SMOS-vtRBaEBpZlcgR361_fdAE/preview/sheet';
+const SHEET_TTL = 300;
+
+export async function sheetHtml(gid, caches, origin) {
+    const key = new Request(`${origin}/_infodoc/${gid}`);
+    const hit = await caches.default.match(key);
+    if (hit) return hit.text();
+
+    const response = await fetch(`${SHEET_URL}?gid=${gid}`);
+    const html = (await response.text())
+        .replace(/<meta name="viewport".+?>/, '')
+        .replace(/style="display:none;position:relative;"/, '')
+        .replace(/pointer-events:none;/g, '')
+        .replace(/<link href='\/static.+?>/g, '')
+        .replace(/<style>@import.+?<\/style>/, '')
+        .replace(/<script.+?<\/script>/gs, '')
+        .replace(/target="_blank" rel="noreferrer" href="#\w+?=\d+?"/g, 'href="javascript:void(0);"')
+        .replace(/max-width: 49.0px;/g, 'color: #333 !important;')
+        .replace(/<div id="\d+?".+?>/, `${nav}$&`)
+        .replace(/<img/g, '<img crossorigin="anonymous" loading="lazy" decoding="async"')
+        .replace(/<head>/, `$&${style}`);
+
+    if (response.ok) {
+        await caches.default.put(key, new Response(html, { headers: { 'Cache-Control': `public, max-age=${SHEET_TTL}` } }));
+    }
+
+    return html;
+}
+
 export function clientScript(url) {
     return `
     <script>

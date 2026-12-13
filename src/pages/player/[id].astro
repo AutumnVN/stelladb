@@ -2,17 +2,19 @@
 // @ts-nocheck
 import Layout from '@/layouts/Layout.astro';
 import { CHARACTER_ID_URL, META_URL, PLAYER_HEAD_URL, PLAYER_INDEX_URL, playerDataUrl, playerIconUrl, seasonName } from '@/scripts/leaderboard';
-import { fetchJson } from '@/scripts/fetchJson.js';
+import { fetchJson, fetchJsonCached } from '@/scripts/fetchJson.js';
 
 export const prerender = false;
 
 const { id } = Astro.params;
+const { caches } = Astro.locals.runtime;
+const origin = Astro.url.origin;
 
-const players = await fetchJson(PLAYER_INDEX_URL);
+const players = await fetchJsonCached(PLAYER_INDEX_URL, caches, origin);
 const player = players[id];
 if (!player) return Astro.redirect('/404');
 
-const [seasonData, meta, playerHeadData, characterIdData] = await Promise.all([fetchJson(playerDataUrl(id)), fetchJson(META_URL), fetchJson(PLAYER_HEAD_URL), fetchJson(CHARACTER_ID_URL)]);
+const [seasonData, meta, playerHeadData, characterIdData] = await Promise.all([fetchJson(playerDataUrl(id)), fetchJsonCached(META_URL, caches, origin), fetchJsonCached(PLAYER_HEAD_URL, caches, origin), fetchJsonCached(CHARACTER_ID_URL, caches, origin)]);
 
 const seasons = Object.entries(seasonData);
 const iconUrl = playerIconUrl(player.icon, playerHeadData);
@@ -78,7 +80,7 @@ const embed = JSON.stringify({
                         </div>
 
                         <div class="col player" title={entry.Id}>
-                            <img class="player-head" src={playerIconUrl(entry.HeadIcon, playerHeadData)} alt={entry.NickName} width="48" height="48" />
+                            <img class="player-head" src={playerIconUrl(entry.HeadIcon, playerHeadData)} alt={entry.NickName} width="48" height="48" loading="lazy" decoding="async" />
                             <div class="player-name">{entry.NickName}</div>
                         </div>
 

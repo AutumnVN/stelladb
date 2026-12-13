@@ -20,18 +20,12 @@ export async function initWasmOnce() {
 }
 
 const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
-const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
-const ITEM_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/item.json';
 
 export async function GET({ params, request }) {
     const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
     const wasmPromise = initWasmOnce();
 
-    const [charCfg, characterData, itemData] = await Promise.all([
-        fetchJson(DATA_URL),
-        fetchJson(CHARACTER_URL),
-        fetchJson(ITEM_URL),
-    ]);
+    const charCfg = await fetchJson(DATA_URL);
 
     const unpack = unpackPotentialData(id, charCfg);
     if (!unpack) return new Response('Not found', { status: 404 });
@@ -57,12 +51,10 @@ export async function GET({ params, request }) {
     for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
         if (!c) continue;
-        const char = characterData[c.CharId];
-        if (char) imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`);
+        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`);
         const potentials = sortPots(c.Potentials || []);
         for (const p of potentials) {
-            const pot = itemData[p.Id];
-            if (pot) imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`);
+            imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`);
         }
     }
 
@@ -101,9 +93,8 @@ export async function GET({ params, request }) {
         const y0 = row * cellH;
         if (!c) continue;
 
-        const char = characterData[c.CharId];
-        const charUrl = char ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp` : null;
-        const charImg = charUrl ? (urlToData[charUrl] || charUrl) : null;
+        const charUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`;
+        const charImg = urlToData[charUrl] || charUrl;
 
         const scale = 1.1;
         const scaledW = Math.round(imgW * scale);
@@ -111,19 +102,17 @@ export async function GET({ params, request }) {
         const charX = x0 - (scaledW - imgW) / 2;
         const charY = y0 - (scaledH - imgH) / 2;
 
-        if (charImg) svg += `<image href="${charImg}" x="${charX}" y="${charY}" width="${scaledW}" height="${scaledH}" preserveAspectRatio="xMidYMid slice" style="pointer-events:none;"/>`;
+        svg += `<image href="${charImg}" x="${charX}" y="${charY}" width="${scaledW}" height="${scaledH}" preserveAspectRatio="xMidYMid slice" style="pointer-events:none;"/>`;
 
         svg += `<rect x="${x0}" y="${y0}" width="${imgW}" height="${imgH}" fill="transparent" />`;
 
         const potentials = sortPots(c.Potentials || []);
         for (let k = 0; k < potentials.length; k++) {
             const p = potentials[k];
-            const pot = itemData[p.Id];
-            const potUrl = pot ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp` : null;
-            const potImg = potUrl ? (urlToData[potUrl] || potUrl) : null;
+            const potUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`;
+            const potImg = urlToData[potUrl] || potUrl;
             const px = x0 + (imgW + padding) * (k + 1);
             const py = y0;
-            if (!potImg) continue;
 
             svg += `<image href="${potImg}" x="${px}" y="${py}" width="${imgW}" height="${imgH}" preserveAspectRatio="xMidYMid slice"/>`;
 

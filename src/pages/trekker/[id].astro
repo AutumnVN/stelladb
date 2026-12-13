@@ -226,7 +226,7 @@ const embed = JSON.stringify({
                                         if (!item) return null;
                                         return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                                             <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
-                                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
                                         </div>;
                                     })}
@@ -269,7 +269,7 @@ const embed = JSON.stringify({
                 {char.normalAtk && <div class="normal-attack">
                     <div class="skill-header">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} alt={char.normalAtk.name} title={char.normalAtk.name} width="64" height="64" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} alt={char.normalAtk.name} title={char.normalAtk.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Normal attack: {char.normalAtk.name}</h2>
@@ -300,7 +300,7 @@ const embed = JSON.stringify({
                                     .map((buff) =>
                                         buff.icon ? (
                                             <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ) : (
                                             'No Icon'
@@ -315,7 +315,7 @@ const embed = JSON.stringify({
                 {char.skill && <div class="skill">
                     <div class="skill-header">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} alt={char.skill.name} title={char.skill.name} width="64" height="64" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} alt={char.skill.name} title={char.skill.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Skill: {char.skill.name}</h2>
@@ -343,7 +343,7 @@ const embed = JSON.stringify({
                                     .map((buff) =>
                                         buff.icon ? (
                                             <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ) : (
                                             'No Icon'
@@ -358,7 +358,7 @@ const embed = JSON.stringify({
                 {char.supportSkill && <div class="support-skill">
                     <div class="skill-header">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} alt={char.supportSkill.name} title={char.supportSkill.name} width="64" height="64" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} alt={char.supportSkill.name} title={char.supportSkill.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Support skill: {char.supportSkill.name}</h2>
@@ -389,7 +389,7 @@ const embed = JSON.stringify({
                                     .map((buff) =>
                                         buff.icon ? (
                                             <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ) : (
                                             'No Icon'
@@ -404,7 +404,7 @@ const embed = JSON.stringify({
                 {char.ultimate && <div class="ultimate">
                     <div class="skill-header">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} alt={char.ultimate.name} title={char.ultimate.name} width="64" height="64" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} alt={char.ultimate.name} title={char.ultimate.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Ultimate: {char.ultimate.name}</h2>
@@ -435,7 +435,7 @@ const embed = JSON.stringify({
                                     .map((buff) =>
                                         buff.icon ? (
                                             <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ) : (
                                             'No Icon'
@@ -476,7 +476,7 @@ const embed = JSON.stringify({
                                         if (!item) return null;
                                         return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                                             <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
-                                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
                                         </div>;
                                     })}
@@ -521,7 +521,7 @@ const embed = JSON.stringify({
                 {char.potential.mainCore?.length &&
                     char.potential.mainCore.map((pot) => <div class="potential-wrapper">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -550,7 +550,7 @@ const embed = JSON.stringify({
                                             .map((buff) =>
                                                 buff.icon ? (
                                                     <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                        <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                        <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                                     </a>
                                                 ) : (
                                                     'No Icon'
@@ -566,7 +566,7 @@ const embed = JSON.stringify({
                 {char.potential.mainNormal?.length &&
                     char.potential.mainNormal.map((pot) => <div class="potential-wrapper">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -596,7 +596,7 @@ const embed = JSON.stringify({
                                             .map((buff) =>
                                                 buff.icon ? (
                                                     <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                        <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                        <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                                     </a>
                                                 ) : (
                                                     'No Icon'
@@ -612,7 +612,7 @@ const embed = JSON.stringify({
                 {char.potential.common?.length &&
                     char.potential.common.map((pot) => <div class="potential-wrapper">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -642,7 +642,7 @@ const embed = JSON.stringify({
                                             .map((buff) =>
                                                 buff.icon ? (
                                                     <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                        <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                        <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                                     </a>
                                                 ) : (
                                                     'No Icon'
@@ -658,7 +658,7 @@ const embed = JSON.stringify({
                 {char.potential.supportCore?.length &&
                     char.potential.supportCore.map((pot) => <div class="potential-wrapper">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -687,7 +687,7 @@ const embed = JSON.stringify({
                                             .map((buff) =>
                                                 buff.icon ? (
                                                     <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                        <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                        <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                                     </a>
                                                 ) : (
                                                     'No Icon'
@@ -703,7 +703,7 @@ const embed = JSON.stringify({
                 {char.potential.supportNormal?.length &&
                     char.potential.supportNormal.map((pot) => <div class="potential-wrapper">
                         {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -733,7 +733,7 @@ const embed = JSON.stringify({
                                             .map((buff) =>
                                                 buff.icon ? (
                                                     <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                        <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                        <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                                     </a>
                                                 ) : (
                                                     'No Icon'
@@ -772,7 +772,7 @@ const embed = JSON.stringify({
                                     .map((buff) =>
                                         buff.icon ? (
                                             <a href={`${BUFF_ICON_URL}/${buff.icon}.webp`} target="_blank">
-                                                <Image src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
+                                                <Image loading="lazy" decoding="async" src={`${BUFF_ICON_URL}/${buff.icon}.webp`} alt={buff.id ?? buff.icon} title={buff.icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ) : (
                                             'No Icon'
@@ -816,7 +816,7 @@ const embed = JSON.stringify({
                     <div class="indent">
                         {char.loveGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                             <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
-                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
+                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>
                         </div>)}
                         <p>
@@ -835,7 +835,7 @@ const embed = JSON.stringify({
                     <div class="indent">
                         {char.hateGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                             <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
-                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
+                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>
                         </div>)}
                         <p>
@@ -854,7 +854,7 @@ const embed = JSON.stringify({
                 <p class="small">first choice just do whatever<br /> special memory doesnt always happen, keep gambling<br /></p>
                 {char.date.map((date) => <div class="date">
                     <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} target="_blank">
-                        <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} alt={date.name} title={date.name} width="128" height="128" densities={[1.25]} />
+                        <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} alt={date.name} title={date.name} width="128" height="128" densities={[1.25]} />
                     </a>
                     <div>
                         <h2>{date.name}</h2>
@@ -899,7 +899,7 @@ const embed = JSON.stringify({
 
                     return `<span class="tooltip word">
                         ${wordName}
-                        ${word[id].icon ? `<span class="tooltip-icon"><img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
                         <div class="tooltip-text">
                             <b>${wordName}</b><br />
                             <p>${wordDesc}</p>
@@ -918,7 +918,7 @@ const embed = JSON.stringify({
 
                     return `<span class="tooltip word">
                         ${wordName}
-                        ${word[id].icon ? `<span class="tooltip-icon"><img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
                         <div class="tooltip-text">
                             <b>${wordName}</b><br />
                             <p>${wordDesc}</p>
@@ -932,7 +932,7 @@ const embed = JSON.stringify({
             if (!icon) return '';
             if (icon === 'No Icon') return 'No Icon';
 
-            return `<img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp" alt="${tooltip.buffId ?? icon}" title="${icon}" width="26" height="36" />`;
+            return `<img loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp" alt="${tooltip.buffId ?? icon}" title="${icon}" width="26" height="36" />`;
         }
 
         function tooltipDetails(tooltip) {

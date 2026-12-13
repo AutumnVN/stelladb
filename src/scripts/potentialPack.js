@@ -114,49 +114,55 @@ export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
     };
 
     const tbCharPotential = [];
-    for (let i = 0; i < 3; i++) {
-        const nCharId = readBits(32);
-        if (options.validateChar && typeof options.validateChar === 'function') {
-            if (!options.validateChar(nCharId)) {
-                console.error('Character validation failed for id', nCharId);
-                return null;
-            }
-        }
-        tbCharPotential.push({ CharId: nCharId, Potentials: [] });
-    }
-
-    const maxLevel = options.maxLevel ?? 7;
-
-    const unpack_potential = (tbPotential, tbAll, bSpecial) => {
-        for (const nId of tbAll) {
-            if (bSpecial) {
-                const flag = readBits(1);
-                if (flag === 1) tbPotential.push({ Id: nId, Level: 1 });
-            } else {
-                const nLevel = readBits(3);
-                if (nLevel > maxLevel) {
-                    console.error('Potential level out of range', nLevel);
-                    return false;
+    try {
+        for (let i = 0; i < 3; i++) {
+            const nCharId = readBits(32);
+            if (options.validateChar && typeof options.validateChar === 'function') {
+                if (!options.validateChar(nCharId)) {
+                    console.error('Character validation failed for id', nCharId);
+                    return null;
                 }
-                if (nLevel > 0) tbPotential.push({ Id: nId, Level: nLevel });
             }
+            tbCharPotential.push({ CharId: nCharId, Potentials: [] });
         }
-        return true;
-    };
 
-    for (let k = 0; k < tbCharPotential.length; k++) {
-        const entry = tbCharPotential[k];
-        const cfg = charCfgMap[entry.CharId];
-        let ok = true;
-        if (k === 0) {
-            ok = ok && unpack_potential(entry.Potentials, cfg.MasterSpecificPotentialIds, true);
-            ok = ok && unpack_potential(entry.Potentials, cfg.MasterNormalPotentialIds, false);
-        } else {
-            ok = ok && unpack_potential(entry.Potentials, cfg.AssistSpecificPotentialIds, true);
-            ok = ok && unpack_potential(entry.Potentials, cfg.AssistNormalPotentialIds, false);
+        const maxLevel = options.maxLevel ?? 7;
+
+        const unpack_potential = (tbPotential, tbAll, bSpecial) => {
+            for (const nId of tbAll) {
+                if (bSpecial) {
+                    const flag = readBits(1);
+                    if (flag === 1) tbPotential.push({ Id: nId, Level: 1 });
+                } else {
+                    const nLevel = readBits(3);
+                    if (nLevel > maxLevel) {
+                        console.error('Potential level out of range', nLevel);
+                        return false;
+                    }
+                    if (nLevel > 0) tbPotential.push({ Id: nId, Level: nLevel });
+                }
+            }
+            return true;
+        };
+
+        for (let k = 0; k < tbCharPotential.length; k++) {
+            const entry = tbCharPotential[k];
+            const cfg = charCfgMap[entry.CharId];
+            if (!cfg) return null;
+            let ok = true;
+            if (k === 0) {
+                ok = ok && unpack_potential(entry.Potentials, cfg.MasterSpecificPotentialIds, true);
+                ok = ok && unpack_potential(entry.Potentials, cfg.MasterNormalPotentialIds, false);
+            } else {
+                ok = ok && unpack_potential(entry.Potentials, cfg.AssistSpecificPotentialIds, true);
+                ok = ok && unpack_potential(entry.Potentials, cfg.AssistNormalPotentialIds, false);
+            }
+            ok = ok && unpack_potential(entry.Potentials, cfg.CommonPotentialIds, false);
+            if (!ok) return null;
         }
-        ok = ok && unpack_potential(entry.Potentials, cfg.CommonPotentialIds, false);
-        if (!ok) return null;
+    } catch (error) {
+        if (error instanceof RangeError) return null;
+        throw error;
     }
 
     return tbCharPotential;

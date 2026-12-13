@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { fetchWithRetry } from '@/scripts/fetchJson.js';
 
 const STORAGE_KEY = 'stelladb:gacha';
 const REGION_ORDER = ['en', 'jp', 'kr', 'tw', 'cn'];
@@ -802,7 +801,8 @@ function bannerIconUrl(banner) {
 
 async function loadDemo(url) {
     try {
-        const response = await fetchWithRetry(url, { cache: 'no-store' });
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
         const data = parseGacha(await response.text());
         const uid = normalizeUid(data.uid);
         state.accounts = { [uid]: data };

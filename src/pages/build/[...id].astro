@@ -3,29 +3,35 @@
 import Layout from '@/layouts/Layout.astro';
 import Tabs from '@/components/Tabs.astro';
 import SearchInput from '@/components/SearchInput.astro';
-import { packPotentialData, unpackPotentialData } from '@/scripts/potentialPack.js';
+import { unpackPotentialData } from '@/scripts/potentialPack.js';
 import { fetchJson } from '@/scripts/fetchJson.js';
 
 export const prerender = false;
 
 const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
-const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
-const ITEM_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/item.json';
+const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterlite.json';
 const WORD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/word.json';
 
-const { params, response } = Astro;
+function findPotentialDef(charObj, id) {
+    for (const arr of Object.values(charObj.potential)) {
+        for (const pot of arr) {
+            if (pot.id === id) return pot;
+        }
+    }
+    return null;
+}
+
+const { params } = Astro;
 const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
 
-const [data, characterData, itemData, word] = await Promise.all([fetchJson(DATA_URL), fetchJson(CHARACTER_URL), fetchJson(ITEM_URL), fetchJson(WORD_URL)]);
+const [data, characterData, word] = await Promise.all([fetchJson(DATA_URL), fetchJson(CHARACTER_URL), fetchJson(WORD_URL)]);
 
 const unpack = unpackPotentialData(id, data);
 if (!unpack) {
-    throw Astro.redirect('/404');
+    return Astro.redirect('/404');
 }
 
-response.headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=604800');
-
-const isValid = unpack.every((c) => characterData[c.CharId]) && unpack.every((c) => c.Potentials.every((p) => itemData[p.Id]));
+const isValid = unpack.every((c) => characterData[c.CharId] && c.Potentials.every((p) => findPotentialDef(characterData[c.CharId], p.Id)));
 const characterNamesList = isValid ? unpack.map((c) => characterData[c.CharId].name).join(', ') : '';
 const levelCountSummary = isValid ? unpack.map((c) => c.Potentials.reduce((s, p) => s + p.Level, 0)).join('/') : '';
 const totalPotentialsLevel = isValid ? unpack.reduce((acc, c) => acc + c.Potentials.reduce((s, p) => s + p.Level, 0), 0) : 0;
@@ -61,19 +67,6 @@ if (isValid) {
         }
         arr.sort((a, b) => (Number(b.Level) || 0) - (Number(a.Level) || 0));
         return arr;
-    }
-
-    function findPotentialDef(charObj, id) {
-        if (!charObj || !charObj.potential) return null;
-        for (const key of Object.keys(charObj.potential)) {
-            const arr = charObj.potential[key];
-            if (!Array.isArray(arr)) continue;
-            for (const pot of arr) {
-                const pid = pot.id ?? pot.Id;
-                if (String(pid) === String(id)) return pot;
-            }
-        }
-        return null;
     }
 
     function format(desc) {
@@ -149,10 +142,9 @@ if (isValid) {
         const potentials = sortPots(c.Potentials || []);
         for (let k = 0; k < potentials.length; k++) {
             const p = potentials[k];
-            const potDef = findPotentialDef(char, p.Id) || null;
+            const potDef = findPotentialDef(char, p.Id);
             const potImg = `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`;
-            const potName = potDef && potDef.name ? String(potDef.name).replace(/</g, '&lt;') : itemData[p.Id] && itemData[p.Id].name ? String(itemData[p.Id].name).replace(/</g, '&lt;') : '';
-            if (!potImg) continue;
+            const potName = String(potDef.name).replace(/</g, '&lt;');
 
             html += `<span class="tooltip small" style="display:inline-block;width:${imgW}px;height:${imgH}px;vertical-align:top;margin-left:${padding}px;position:relative;">`;
             html += `<img src="${potImg}" alt="${potName}" width="${imgW}" height="${imgH}" style="object-fit:cover;display:block;" />`;
@@ -164,19 +156,17 @@ if (isValid) {
             let potentialDesc = '';
             const potentialLevel = +p.Level;
             const skillLevel2 = 10;
-            let result = (potDef && (potDef.desc || potDef.descEN)) || '';
+            let result = potDef.desc;
 
-            (potDef?.params || []).forEach((paramSet, index) => {
+            (potDef.params || []).forEach((paramSet, index) => {
                 const splitted = String(paramSet).split('/');
                 const paramValue = splitted.length === 13 ? (splitted[skillLevel2 - 1] ?? splitted[0]) : splitted.length === 9 ? (splitted[potentialLevel - 1] ?? splitted[0]) : splitted[0];
-                const tooltip = (potDef?.paramsTooltips || [])[index] || null;
                 result = result.replaceAll(new RegExp(`&Param${index + 1}(?:_.*?)?&`, 'g'), paramValue);
             });
 
-            (potDef?.hiddenParams || []).forEach((paramSet, index) => {
+            (potDef.hiddenParams || []).forEach((paramSet, index) => {
                 const splitted = String(paramSet).split('/');
                 const paramValue = splitted.length === 13 ? (splitted[skillLevel2 - 1] ?? splitted[0]) : splitted.length === 9 ? (splitted[potentialLevel - 1] ?? splitted[0]) : splitted[0];
-                const tooltip = (potDef?.hiddenParamsTooltips || [])[index] || null;
                 result = result.replaceAll(`&HiddenParam${index + 1}&`, paramValue);
             });
 

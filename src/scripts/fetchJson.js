@@ -1,33 +1,23 @@
-function wait(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+export async function fetchJson(url, options = {}) {
+    const response = await fetch(url, { cf: { cacheTtl: 300, cacheEverything: true }, ...options });
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
+    }
+    return response.json();
 }
 
-export async function fetchWithRetry(url, options = {}, { attempts = 10, delayMs = 500 } = {}) {
-    let lastError;
+export async function fetchJsonCached(url, caches, origin, maxAge = 300) {
+    const key = new Request(`${origin}/_cached-json/${encodeURIComponent(url)}`);
+    const hit = await caches.default.match(key);
+    if (hit) return hit.json();
 
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-        try {
-            const response = await fetch(url, options);
-            if (response.ok) return response;
-            lastError = new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
-        } catch (error) {
-            lastError = error;
-        }
-
-        if (attempt < attempts) {
-            await wait(delayMs);
-        }
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status} ${response.statusText} for ${url}`);
     }
 
-    throw new Error(`Failed to fetch ${url} after ${attempts} attempts: ${lastError?.message || lastError}`);
-}
+    const body = await response.text();
+    await caches.default.put(key, new Response(body, { headers: { 'Cache-Control': `public, max-age=${maxAge}` } }));
 
-export async function fetchJson(url, options = {}, retryOptions = {}) {
-    const response = await fetchWithRetry(url, options, retryOptions);
-
-    try {
-        return await response.json();
-    } catch (error) {
-        throw new Error(`Invalid JSON from ${url}: ${error.message}`);
-    }
+    return JSON.parse(body);
 }

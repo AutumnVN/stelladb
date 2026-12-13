@@ -55,11 +55,280 @@ const embed = JSON.stringify({
 
     const [seasonData, characterIdData, metaData, playerHeadData] = await Promise.all([fetchJson(SEASON_URL), fetchJson(CHARACTER_ID_URL), fetchJson(META_URL), fetchJson(PLAYER_HEAD_URL)]);
 
-    const messageData = await fetchJson(MESSAGE_URL).catch(() => ({}));
+    const messageData = await fetchJson(MESSAGE_URL);
 
     const meta = metaData[id];
 
+    if (seasonData.teams) {
+        const { teams, region } = seasonData;
+
+        for (const rd of Object.values(region)) {
+            for (const row of [...(rd.Rank || []), ...(rd.Self ? [rd.Self] : [])]) {
+                if (Array.isArray(row.Teams)) row.Teams = row.Teams.map((index) => teams[index]);
+            }
+        }
+    }
+
+    if (seasonData.players) {
+        const { players, region } = seasonData;
+
+        for (const rd of Object.values(region)) {
+            for (const key of ['UsageByFloor', 'UsageTeamByFloor', 'ScoreTeamByFloor']) {
+                for (const list of Object.values(rd[key] || {})) {
+                    for (const item of list) {
+                        if (!Array.isArray(item.users)) continue;
+
+                        item.users = item.users.map(([index, rank, teamScore, score]) => {
+                            const [playerId, name] = players[index];
+                            const user = { id: playerId, name, rank };
+
+                            if (teamScore !== undefined) user.teamScore = teamScore;
+                            if (score !== undefined) user.score = score;
+
+                            return user;
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    function buildAllRegion(region) {
+        const teamKey = (team) => {
+            const ids = [(team.Chars[0] || {}).Id, (team.Chars[1] || {}).Id, (team.Chars[2] || {}).Id];
+            const support = [ids[1], ids[2]].sort((a, b) => a - b);
+            return `${ids[0]}-${support[0]}-${support[1]}`;
+        };
+
+        const rows = [];
+
+        for (const [rk, rd] of Object.entries(region)) {
+            if (rk === 'all') continue;
+            for (const row of rd.Rank || []) rows.push({ ...row, Region: rk });
+        }
+
+        rows.sort((a, b) => b.Score - a.Score);
+
+        let lastScore = null;
+        let lastRank = 0;
+
+        rows.forEach((row, i) => {
+            if (i === 0) {
+                lastRank = 1;
+                lastScore = row.Score;
+            } else if (row.Score !== lastScore) {
+                lastRank = i + 1;
+                lastScore = row.Score;
+            }
+
+            row.Rank = lastRank;
+        });
+
+        const rowById = new Map(rows.map((row) => [String(row.Id), row]));
+
+        const mergeUsers = (userLists) => {
+            const byId = new Map();
+
+            for (const list of userLists) {
+                for (const user of list) {
+                    const key = String(user.id);
+                    if (!byId.has(key)) byId.set(key, { ...user });
+                }
+            }
+
+            const users = [];
+
+            for (const row of rows) {
+                const user = byId.get(String(row.Id));
+                if (!user) continue;
+
+                user.name = row.NickName;
+                user.rank = row.Rank;
+                user.region = row.Region;
+                users.push(user);
+            }
+
+            return users;
+        };
+
+        const firstSeen = (pick) => {
+            const order = new Map();
+
+            for (const row of rows) {
+                for (const key of pick(row)) if (!order.has(key)) order.set(key, order.size);
+            }
+
+            return order;
+        };
+
+        const byCount = (list) => {
+            list.sort((a, b) => b.count - a.count);
+
+            let previous = null;
+            let rank = 0;
+
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].count !== previous) rank = i + 1;
+                list[i].rank = rank;
+                previous = list[i].count;
+            }
+
+            return list;
+        };
+
+        const teamsByFloor = (row) => {
+            const floors = new Map();
+
+            for (const team of row.Teams || []) {
+                const floor = String(team.LevelId ?? '');
+                if (!floor) continue;
+                if (!floors.has(floor)) floors.set(floor, new Set());
+                floors.get(floor).add(teamKey(team));
+            }
+
+            return floors;
+        };
+
+        const charUsage = () => {
+            const floors = new Map();
+
+            for (const rd of Object.values(region)) {
+                for (const [floor, list] of Object.entries(rd.UsageByFloor || {})) {
+                    if (!floors.has(floor)) floors.set(floor, { counts: new Map(), names: new Map(), users: new Map() });
+
+                    const bucket = floors.get(floor);
+
+                    for (const item of list) {
+                        bucket.counts.set(item.id, (bucket.counts.get(item.id) || 0) + item.count);
+                        bucket.names.set(item.id, item.name);
+                        if (!bucket.users.has(item.id)) bucket.users.set(item.id, []);
+                        bucket.users.get(item.id).push(item.users);
+                    }
+                }
+            }
+
+            const usage = {};
+
+            for (const [floor, bucket] of floors) {
+                usage[floor] = byCount(
+                    [...bucket.counts.keys()]
+                        .sort((a, b) => a - b)
+                        .map((id) => ({ id, count: bucket.counts.get(id), name: bucket.names.get(id), users: mergeUsers(bucket.users.get(id)) })),
+                );
+            }
+
+            return usage;
+        };
+
+        const userScore = (user) => user.score ?? user.teamScore ?? 0;
+        const topScore = (item) => (item.topUser ? userScore(item.topUser) : 0);
+
+        const teamUsage = () => {
+            const floors = new Map();
+
+            for (const rd of Object.values(region)) {
+                for (const [floor, list] of Object.entries(rd.UsageTeamByFloor || {})) {
+                    if (!floors.has(floor)) floors.set(floor, new Map());
+
+                    const bucket = floors.get(floor);
+
+                    for (const item of list) {
+                        if (!bucket.has(item.key)) bucket.set(item.key, { key: item.key, main: item.main, members: item.members, name: item.name, count: 0, users: [] });
+
+                        const entry = bucket.get(item.key);
+                        entry.count += item.count;
+                        entry.users.push(item.users);
+                    }
+                }
+            }
+
+            const usage = {};
+
+            for (const [floor, bucket] of floors) {
+                const order =
+                    floor === 'all'
+                        ? firstSeen((row) => new Set((row.Teams || []).map(teamKey)))
+                        : firstSeen((row) => teamsByFloor(row).get(floor) || new Set());
+
+                usage[floor] = byCount(
+                    [...bucket.values()]
+                        .sort((a, b) => order.get(a.key) - order.get(b.key))
+                        .map((entry) => {
+                            const users = mergeUsers(entry.users);
+                            const topUser = users.reduce((best, user) => (!best || userScore(user) > userScore(best) ? user : best), null);
+
+                            return { key: entry.key, main: entry.main, members: entry.members, count: entry.count, name: entry.name, users, topUser };
+                        }),
+                );
+            }
+
+            return usage;
+        };
+
+        const sortedCounts = (counts) => Object.fromEntries(Object.entries(counts).sort((a, b) => b[1] - a[1]));
+
+        const scoreUsage = (usageTeamByFloor) => {
+            const usage = {};
+
+            for (const [floor, list] of Object.entries(usageTeamByFloor)) {
+                const sorted = [...list].sort((a, b) => topScore(b) - topScore(a));
+
+                usage[floor] = sorted.map((item, index) => {
+                    const rank = index > 0 && topScore(item) === topScore(sorted[index - 1]) ? sorted[index - 1].rank : index + 1;
+
+                    item.users.sort((a, b) => userScore(b) - userScore(a));
+
+                    const potentialUsage = { all: {}, high: {}, low: {} };
+                    const discUsage = { all: {}, main: {}, support: {} };
+
+                    for (const user of item.users) {
+                        const team = (rowById.get(String(user.id))?.Teams || []).find((team) => teamKey(team) === item.key);
+
+                        for (const potential of team?.Potentials || []) {
+                            const key = `p${potential.PotentialId}`;
+                            potentialUsage.all[key] = (potentialUsage.all[key] || 0) + 1;
+                            const level = (potential.Level || 0) >= 4 ? potentialUsage.high : potentialUsage.low;
+                            level[key] = (level[key] || 0) + 1;
+                        }
+
+                        const discs = team?.Discs || [];
+
+                        for (const disc of discs) {
+                            const key = `d${disc}`;
+                            discUsage.all[key] = (discUsage.all[key] || 0) + 1;
+                            const slot = discs.indexOf(disc) < 3 ? discUsage.main : discUsage.support;
+                            slot[key] = (slot[key] || 0) + 1;
+                        }
+                    }
+
+                    potentialUsage.all = sortedCounts(potentialUsage.all);
+                    potentialUsage.high = sortedCounts(potentialUsage.high);
+                    potentialUsage.low = sortedCounts(potentialUsage.low);
+                    discUsage.all = sortedCounts(discUsage.all);
+                    discUsage.main = sortedCounts(discUsage.main);
+                    discUsage.support = sortedCounts(discUsage.support);
+
+                    return { ...item, rank, potentialUsage, discUsage };
+                });
+            }
+
+            return usage;
+        };
+
+        const usageTeamByFloor = teamUsage();
+
+        return {
+            Rank: rows,
+            Total: Object.values(region).reduce((total, rd) => total + (+rd.Total || 0), 0),
+            LastRefreshTime: String(Math.max(...Object.values(region).map((rd) => +rd.LastRefreshTime || 0))),
+            UsageByFloor: charUsage(),
+            UsageTeamByFloor: usageTeamByFloor,
+            ScoreTeamByFloor: scoreUsage(usageTeamByFloor),
+        };
+    }
+
     const regionData = seasonData.region;
+    if (!regionData.all) regionData.all = buildAllRegion(regionData);
     const regionOrder = ['en', 'jp', 'kr', 'tw', 'cn', 'all'];
     const regionTabs = regionOrder.filter((region) => regionData[region]);
     const defaultRegion = regionTabs[0];
@@ -72,9 +341,9 @@ const embed = JSON.stringify({
         all: 'ALL',
     };
     const escapeHtml = (value) => `${value}`.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const regionBadge = (region) => (region ? `<span class="region-badge">${regionLabels[region] || region.toUpperCase()}</span>` : '');
     const MONTH_INDEX = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
     const MESSAGE_TIME = /(?:\bby\s+)?([A-Za-z]{3})\.?\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})\s*\(UTC([+-]\d{1,2})\)/;
-    const formatAbsoluteTime = (time) => time.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const messageHtml = (message) => {
         const match = message.match(MESSAGE_TIME);
         const month = match ? MONTH_INDEX[match[1].toLowerCase()] : undefined;
@@ -84,7 +353,7 @@ const embed = JSON.stringify({
         const time = Date.UTC(+year, month, +day, +hour, +minute) - +offset * 60 * 60 * 1000;
         const before = message.slice(0, match.index);
         const after = message.slice(match.index + match[0].length);
-        return `${escapeHtml(before)}<span class="update-time" data-time="${time}">${escapeHtml(formatAbsoluteTime(new Date(time)))}</span>${escapeHtml(after)}`;
+        return `${escapeHtml(before)}<span class="update-time" data-time="${time}"></span>${escapeHtml(after)}`;
     };
     const pageEl = document.querySelector('.lb-page');
     const isBB = /^bb/.test(id);
@@ -92,6 +361,8 @@ const embed = JSON.stringify({
     const name = isBB ? `Boss Blitz S${season}` : `Finale Echoing S${season}`;
     const floorData = meta.floor;
     const removedData = meta.removed || {};
+    removedData.all = [...new Set(Object.entries(removedData).filter(([region]) => region !== 'all').flatMap(([, list]) => list))];
+    const regionChunks = (region, html) => (region === defaultRegion ? html : `<template class="region-template" data-region="${region}">${html}</template>`);
 
     pageEl.innerHTML = `
         <div class="header">
@@ -130,7 +401,7 @@ const embed = JSON.stringify({
                 ${Object.keys(regionData)
                     .map((rk) => {
                         const rd = regionData[rk] || {};
-                        return `
+                        const html = `
                             <div class="region-data" data-region="${rk}" ${rk !== defaultRegion ? 'hidden' : ''}>
                                 <div class="leaderboard-header">
                                     <p>
@@ -182,8 +453,8 @@ const embed = JSON.stringify({
                                             </div>
 
                                             <div class="col player" title="${entry.Id}">
-                                                <img class="player-head" src="${headIconUrl(entry.HeadIcon)}" alt="${entry.NickName}" width="48" height="48" />
-                                                <div class="player-name">${entry.NickName}</div>
+                                                <img class="player-head" loading="lazy" decoding="async" src="${headIconUrl(entry.HeadIcon)}" alt="${entry.NickName}" width="48" height="48" />
+                                                <div class="player-name">${entry.NickName}${regionBadge(entry.Region)}</div>
                                             </div>
 
                                             <div class="col score">
@@ -205,7 +476,7 @@ const embed = JSON.stringify({
                                             </div>
 
                                             <div class="col player" title="${rd.Self.Id}">
-                                                <img class="player-head" src="${headIconUrl(rd.Self.HeadIcon)}" alt="${rd.Self.NickName}" width="48" height="48" />
+                                                <img class="player-head" loading="lazy" decoding="async" src="${headIconUrl(rd.Self.HeadIcon)}" alt="${rd.Self.NickName}" width="48" height="48" />
                                                 <div class="player-name">${rd.Self.NickName}</div>
                                             </div>
 
@@ -221,6 +492,7 @@ const embed = JSON.stringify({
                                 </div>
                             </div>
                     `;
+                        return regionChunks(rk, html);
                     })
                     .join('')}
             </div>
@@ -263,7 +535,7 @@ const embed = JSON.stringify({
                         .map((rk) => {
                             const rd = regionData[rk] || {};
                             const floorKeys = ['all', ...Object.keys(floorData || {})];
-                            return floorKeys
+                            const html = floorKeys
                                 .map((fk) => {
                                     const list = (rd.UsageByFloor && rd.UsageByFloor[fk]) || [];
                                     return `
@@ -280,13 +552,13 @@ const embed = JSON.stringify({
 
                                                     <div class="col char">
                                                         <a class="char-link" href="/trekker/${item.id}">
-                                                            <img class="char-icon" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
+                                                            <img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
                                                             <div class="player-name">${item.name}</div>
                                                         </a>
                                                     </div>
 
                                                     <div class="col score" ${item.count === 1 && item.users && item.users.length === 1 ? `title="${item.users[0].id}"` : ''}>
-                                                        ${item.count === 1 && item.users && item.users.length === 1 ? `#${item.users[0].rank} ${item.users[0].name}` : item.count}
+                                                        ${item.count === 1 && item.users && item.users.length === 1 ? `#${item.users[0].rank} ${item.users[0].name}${regionBadge(item.users[0].region)}` : item.count}
                                                     </div>
                                                 </div>
                                         `,
@@ -302,6 +574,7 @@ const embed = JSON.stringify({
                             `;
                                 })
                                 .join('');
+                            return regionChunks(rk, html);
                         })
                         .join('')}
                 </div>
@@ -345,7 +618,7 @@ const embed = JSON.stringify({
                         .map((rk) => {
                             const rd = regionData[rk] || {};
                             const floorKeys = ['all', ...Object.keys(floorData || {})];
-                            return floorKeys
+                            const html = floorKeys
                                 .map((fk) => {
                                     const list = (rd.UsageTeamByFloor && rd.UsageTeamByFloor[fk]) || [];
                                     return `
@@ -362,7 +635,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
                                                         <div class="team-name">${item.name}</div>
                                                     </div>
@@ -370,7 +643,7 @@ const embed = JSON.stringify({
                                                     <div class="col score">
                                                         <span>${item.count}</span>
                                                         <button class="team-top" data-id="${item.topUser.id}" title="${item.topUser.id}">
-                                                            ${`#${item.topUser.rank} ${item.topUser.name}: ${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}`}
+                                                            ${`#${item.topUser.rank} ${item.topUser.name}${regionBadge(item.topUser.region)}: ${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}`}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -387,6 +660,7 @@ const embed = JSON.stringify({
                             `;
                                 })
                                 .join('');
+                            return regionChunks(rk, html);
                         })
                         .join('')}
                 </div>
@@ -430,7 +704,7 @@ const embed = JSON.stringify({
                         .map((rk) => {
                             const rd = regionData[rk] || {};
                             const floorKeys = ['all', ...Object.keys(floorData || {})];
-                            return floorKeys
+                            const html = floorKeys
                                 .map((fk) => {
                                     const list = (rd.ScoreTeamByFloor && rd.ScoreTeamByFloor[fk]) || [];
                                     return `
@@ -447,7 +721,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
 
                                                         <div class="team-name">${item.name}</div>
@@ -456,7 +730,7 @@ const embed = JSON.stringify({
                                                     <div class="col score">
                                                         <span>${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}</span>
                                                         <button class="team-top" data-id="${item.topUser.id}" title="${item.topUser.id}">
-                                                            ${`#${item.topUser.rank} ${item.topUser.name}`}
+                                                            ${`#${item.topUser.rank} ${item.topUser.name}${regionBadge(item.topUser.region)}`}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -473,6 +747,7 @@ const embed = JSON.stringify({
                             `;
                                 })
                                 .join('');
+                            return regionChunks(rk, html);
                         })
                         .join('')}
                 </div>
@@ -498,8 +773,7 @@ const embed = JSON.stringify({
 
     function updateDisplayedTime() {
         document.querySelectorAll('.region-data:not([hidden]) .update-time').forEach((el) => {
-            const time = new Date(+el.dataset.time);
-            el.textContent = `${formatAbsoluteTime(time)} (${formatRelativeTime(time)})`;
+            el.textContent = formatRelativeTime(new Date(+el.dataset.time));
         });
     }
     updateDisplayedTime();
@@ -544,7 +818,7 @@ const embed = JSON.stringify({
         const headingHtml = `
             <a class="modal-heading" href="/player/${entry.Id}" title="View player profile">
                 ${playerHeadUrl ? `<img class="player-head modal-player-head" src="${playerHeadUrl}" alt="${entry.NickName}" width="48" height="48">` : ''}
-                <div>${entry.NickName} • Rank: ${entry.Rank}</div>
+                <div>${entry.NickName}${regionBadge(entry.Region)} • Rank: ${entry.Rank}</div>
             </a>
         `;
 
@@ -674,7 +948,7 @@ const embed = JSON.stringify({
                         <div class="modal-team-item" tabindex="0" ${dataEntry}>
                             <div class="modal-team-item-rank">${u.rank}</div>
                             <img class="modal-team-item-icon" src="${headIconUrl(entry?.HeadIcon)}" alt="${u.name || ''}" width="40" height="40">
-                            <div class="modal-team-item-name" title="${u.id}">${u.name}</div>
+                            <div class="modal-team-item-name" title="${u.id}">${u.name}${regionBadge(u.region)}</div>
                             <div class="modal-team-item-score">${scoreText}</div>
                         </div>
                     `;
@@ -1028,8 +1302,15 @@ const embed = JSON.stringify({
         return true;
     }
 
+    function materializeRegion(region) {
+        document.querySelectorAll(`template.region-template[data-region="${CSS.escape(region)}"]`).forEach((template) => {
+            template.replaceWith(template.content.cloneNode(true));
+        });
+    }
+
     function setRegion(r, syncHash = true) {
         currentRegion = getValidRegion(r);
+        materializeRegion(currentRegion);
         regionTabsEls.forEach((t) => t.classList.toggle('active', t.dataset.tab === currentRegion));
 
         document.querySelectorAll('.region-data').forEach((el) => {
@@ -1288,6 +1569,17 @@ const embed = JSON.stringify({
 
         .player-name {
             font-weight: 600;
+        }
+
+        .region-badge {
+            margin-left: 0.35rem;
+            padding: 0 0.25rem;
+            border: 1px solid var(--bg2);
+            border-radius: 3px;
+            color: var(--muted);
+            font-size: 0.65rem;
+            font-weight: 600;
+            vertical-align: middle;
         }
 
         .score {

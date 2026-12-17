@@ -64,8 +64,9 @@ export async function GET({ params, request }) {
             try {
                 const r = await fetch(`https://chino.is-a.dev/cdn-cgi/image/format=png/${url}`);
                 if (!r.ok) return [url, null];
+                const contentType = r.headers.get('content-type').split(';')[0].trim();
                 const ab = await r.arrayBuffer();
-                return [url, `data:image/png;base64,${Buffer.from(new Uint8Array(ab)).toString('base64')}`];
+                return [url, `data:${contentType};base64,${Buffer.from(new Uint8Array(ab)).toString('base64')}`];
             } catch (e) {
                 return [url, null];
             }

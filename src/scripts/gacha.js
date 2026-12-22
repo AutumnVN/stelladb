@@ -543,7 +543,7 @@ function pityHitInfo(data = activeData(), categories = PITY_CATEGORIES) {
         for (const entry of entries) {
             for (const item of recordItemsFor(entry.record, items)) {
                 const qualifies = category.rateUp
-                    ? number(item?.rateUp) >= 5
+                    ? isPityRateUpItem(item, entry.banner)
                     : String(item?.rarity || '').toUpperCase() === 'SSR';
                 if (qualifies) {
                     if (counter >= category.threshold - 1) {
@@ -561,6 +561,13 @@ function pityHitInfo(data = activeData(), categories = PITY_CATEGORIES) {
         }
     }
     return { bannerIds, bannerCounts, items: itemSet, hits };
+}
+
+function isPityRateUpItem(item, banner) {
+    if (number(item?.rateUp) < 5) return false;
+    const rateUp = (Array.isArray(banner?.rateUp5Star) ? banner.rateUp5Star : [])
+        .find((entry) => number(entry.id) === number(item.id));
+    return !rateUp?.history;
 }
 
 function bannerMatchesPityCategory(banner, category) {

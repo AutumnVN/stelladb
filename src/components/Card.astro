@@ -21,7 +21,7 @@ interface Props {
 }
 
 const { href, name, desc, desc2, star, image, inset = 0, element, elementSize = 48, charClass, attackType, position = 'top', weak, resist, unoptimized = false } = Astro.props;
-const charClassKey = typeof charClass === 'string' ? (charClass === 'Van/Ver' ? 'vanguard' : charClass.toLowerCase()) : undefined;
+const charClassKey = typeof charClass === 'string' ? (charClass === 'Van/Ver' ? 'vanguard' : charClass === 'Support(?)' ? 'support' : charClass.toLowerCase()) : undefined;
 const weakList = weak ? (Array.isArray(weak) ? weak : [weak]) : [];
 const resistList = resist ? (Array.isArray(resist) ? resist : [resist]) : [];
 ---

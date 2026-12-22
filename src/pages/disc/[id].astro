@@ -117,9 +117,9 @@ const embed = JSON.stringify({
                 <div class="stats">
                     <h2>Stats</h2>
                     <p class="indent">
-                        {Object.entries(disc.stat[97]).map(([stat, value]) => (
+                        {Object.entries(disc.stat[disc.stat.length - 1]).map(([stat, value]) => (
                             <>
-                                {`${stat}: ${(stat === 'ATK' ? value + disc.dupe[4].ATK : value).toLocaleString('en-US')}`}
+                                {`${stat}: ${value.toLocaleString('en-US')}`}
                                 <br />
                             </>
                         ))}
@@ -188,7 +188,7 @@ const embed = JSON.stringify({
                         <h2>{disc.mainSkill.name}</h2>
                     </div>
                     <div class="indent">
-                        <p>{disc.mainSkill.description}</p>
+                        <p>{disc.mainSkill.desc}</p>
                         {!disc.mainSkill.effectType.length ? null : <p class="small">Effect: {disc.mainSkill.effectType.join(', ')}</p>}
                         {!disc.mainSkill.addAttrType.length ? null : <p class="small">AddAttr: {disc.mainSkill.addAttrType.join(', ')}</p>}
                         {!disc.mainSkill.buffIcon.length ? null : (
@@ -237,7 +237,7 @@ const embed = JSON.stringify({
                         <h2>{disc.secondarySkill1.name}</h2>
                     </div>
                     <div class="indent">
-                        <p>{disc.secondarySkill1.description}</p>
+                        <p>{disc.secondarySkill1.desc}</p>
                         {!disc.secondarySkill1.effectType.length ? null : <p class="small">Effect: {disc.secondarySkill1.effectType.join(', ')}</p>}
                         {!disc.secondarySkill1.addAttrType.length ? null : <p class="small">AddAttr: {disc.secondarySkill1.addAttrType.join(', ')}</p>}
                         {!disc.secondarySkill1.buffIcon.length ? null : (
@@ -287,7 +287,7 @@ const embed = JSON.stringify({
                         <h2>{disc.secondarySkill2.name}</h2>
                     </div>
                     <div class="indent">
-                        <p>{disc.secondarySkill2.description}</p>
+                        <p>{disc.secondarySkill2.desc}</p>
                         {!disc.secondarySkill2.effectType.length ? null : <p class="small">Effect: {disc.secondarySkill2.effectType.join(', ')}</p>}
                         {!disc.secondarySkill2.addAttrType.length ? null : <p class="small">AddAttr: {disc.secondarySkill2.addAttrType.join(', ')}</p>}
                         {!disc.secondarySkill2.buffIcon.length ? null : (
@@ -449,8 +449,13 @@ const embed = JSON.stringify({
 
             const stat = disc.stat[level + upgrade1 - 1];
 
+            const dupe = dupe1 > 1 ? disc.dupe[dupe1 - 2] : null;
             stats.innerHTML = Object.entries(stat)
-                .map(([stat, value]) => `${stat}: ${(stat === 'ATK' && dupe1 > 1 ? value + disc.dupe[dupe1 - 2].ATK : value).toLocaleString('en-US')}`)
+                .map(([stat, value]) => {
+                    const bonus = dupe && stat in dupe ? dupe[stat] : 0;
+                    const total = typeof value === 'number' ? value + bonus : value;
+                    return `${stat}: ${total.toLocaleString('en-US')}`;
+                })
                 .join('<br />');
             if (upgrade1 >= 7) upgrade1 = 7;
 

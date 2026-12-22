@@ -54,6 +54,7 @@ const lv7IgnisMin = f(Math.min((g(20023) / 1.5 + g(21023)) / lv7Cost, (g(20023) 
 const lv7VentusMin = f(Math.min((g(20043) / 1.5 + g(21043)) / lv7Cost, (g(20043) + g(21043) / 1.5) / lv7Cost));
 const lv7LuxMin = f(Math.min((g(20053) / 1.5 + g(21053)) / lv7Cost, (g(20053) + g(21053) / 1.5) / lv7Cost));
 const lv7AquaMin = f(Math.min((g(20063) / 1.5 + g(21063)) / lv7Cost, (g(20063) + g(21063) / 1.5) / lv7Cost));
+const lv7HazanaMin = f(Math.min((g(20103) / 1.5 + g(21103)) / lv7Cost, (g(20103) + g(21103) / 1.5) / lv7Cost));
 
 const lv7Terra = f(Math.max((g(20003) / 1.5 + g(21003)) / lv7Cost, (g(20003) + g(21003) / 1.5) / lv7Cost));
 const lv7Umbra = f(Math.max((g(20013) / 1.5 + g(21013)) / lv7Cost, (g(20013) + g(21013) / 1.5) / lv7Cost));
@@ -61,6 +62,7 @@ const lv7Ignis = f(Math.max((g(20023) / 1.5 + g(21023)) / lv7Cost, (g(20023) + g
 const lv7Ventus = f(Math.max((g(20043) / 1.5 + g(21043)) / lv7Cost, (g(20043) + g(21043) / 1.5) / lv7Cost));
 const lv7Lux = f(Math.max((g(20053) / 1.5 + g(21053)) / lv7Cost, (g(20053) + g(21053) / 1.5) / lv7Cost));
 const lv7Aqua = f(Math.max((g(20063) / 1.5 + g(21063)) / lv7Cost, (g(20063) + g(21063) / 1.5) / lv7Cost));
+const lv7Hazana = f(Math.max((g(20103) / 1.5 + g(21103)) / lv7Cost, (g(20103) + g(21103) / 1.5) / lv7Cost));
 
 const charDancer = f((g(20071) + g(20072) * 3 + g(20073) * 9) / charCost);
 const charDuloos = f((g(20081) + g(20082) * 3 + g(20083) * 9) / charCost);
@@ -87,7 +89,7 @@ const discExp = f((g(50001) * 1000 + g(50002) * 5000 + g(50003) * 10000 + g(5000
 const charChoice = f((g(82001) + g(82002) * 3 + g(82003) * 9) / charCost);
 const discChoice = f((g(82004) + g(82005) * 3 + g(82006) * 9) / discCost);
 const skillChoice = f((g(82007) + g(82008) * 3 + g(82009) * 9) / skillCost);
-const lv7Choice = f(g(82010) / lv7Cost);
+const lv7Choice = f((g(82010) + g(82011)) / lv7Cost);
 ---
 
 <Layout title="AutumnVN's Inventory | stelladb">
@@ -321,10 +323,19 @@ const lv7Choice = f(g(82010) / lv7Cost);
                     </div>
                 </div>
                 <div class="row">
+                    <img src={i(20103)} />
+                    <p>Skill lv7 Hazana: <span style={{ color: color(lv7HazanaMin) }}>{lv7HazanaMin.toLocaleString('en-US')}</span> - <span style={{ color: color(lv7Hazana) }}>{lv7Hazana.toLocaleString('en-US')}</span> lv10</p>
+                    <div class="item-tooltip">
+                        <div>Type 1: {g(20103).toLocaleString('en-US')}</div>
+                        <div>Type 2: {g(21103).toLocaleString('en-US')}</div>
+                    </div>
+                </div>
+                <div class="row">
                     <img src={i(82010)} />
                     <p>Skill lv7 Choice Box: <span style={{ color: color(lv7Choice) }}>{lv7Choice.toLocaleString('en-US')}</span> lv10</p>
                     <div class="item-tooltip">
                         <div>Choice Box: {g(82010).toLocaleString('en-US')}</div>
+                        <div>Choice Box (I): {g(82011).toLocaleString('en-US')}</div>
                     </div>
                 </div>
                 <div class="row">

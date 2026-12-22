@@ -29,7 +29,7 @@ the crater hits every 1s for 7 hits instead of every 0.5s, so it ticks 7 times o
 inflicting the ignis mark from ultimate dmg has a hidden 1s cooldown
 
 # Firenze > High Risk
-the 80% chance is decided by your team element instead of dark burn, a full umbra team gets 80% against every target dark burn or not, while a mixed team is stuck at 40% even against umbra dark burn targets
+a full umbra team still gets the 80% chance even against targets without dark burn, while other teams only get it against dark burn targets
 
 # Iris > Vector: Shatter
 the 12s cooldown is only checked when the greatarrow is fired, so every enemy pierced by the same cast gets the extra aoe dmg instead of only one trigger every 12s
@@ -268,9 +268,6 @@ the text says the target takes more surfing skill dmg but the buff is actually o
 # Nazuna > Clean Sweep
 auto attacks within 1s after throwing a golden egg are skipped before the 20% roll, so eggs are at least ~1s apart
 
-# Kaede > Sisterly Composure
-sisterly composure also gives kaede an extra dodge
-
 # Suntide Willow > Skill: Luminous Leaper
 the bubble frog's squad atk buff has a hidden 1s cooldown
 
@@ -300,9 +297,6 @@ the 15s cooldown is not implemented, it can trigger again as soon as the 10s atk
 
 # Daylight Garden > Swaying Petals
 the hit counter counts any teammate's damage, not just the main ventus trekker's, so support damage also triggers the ventus dmg taken debuff
-
-# Dream Factory of ☆Truth > Dream Factory of ☆Truth
-corrosion never applies its umbra dmg taken debuff because its effect is set to hit an enemy target, which is empty when the buff is applied, so it does nothing, though the icon can still appear
 
 # Phantom of the Banquet > Umbral Harmony
 at level 4, the per-stack ultimate dmg bonus is missing because of an id typo (4051044 instead of 4050144), so you only get the skill dmg part

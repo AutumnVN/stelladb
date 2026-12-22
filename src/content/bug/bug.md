@@ -16,17 +16,11 @@ the 4 sphere limit is not enforced, one sphere is created for each enemy hit so 
 # Tilia > Perfect Spiral
 the skill dmg taken is the same one u got from revealed flaw (same lightning array/debuff), so they share stacks
 
-# Tilia > Knight's Seal
-the atk buff and energy gain also have a hidden 5s cooldown
-
 # Tilia > Revealed Flaw
 the skill dmg taken is the same one u got from perfect spiral (same lightning array/debuff), so they share stacks
 
 # Kasimira > Heated Battle
 the crater hits every 1s for 7 hits instead of every 0.5s, so it ticks 7 times over the 8s instead of 16
-
-# Kasimira > Gradual Heat-Up
-inflicting the ignis mark from ultimate dmg has a hidden 1s cooldown
 
 # Firenze > High Risk
 a full umbra team still gets the 80% chance even against targets without dark burn, while other teams only get it against dark burn targets
@@ -81,9 +75,6 @@ the glow and halo bonuses are swapped, so glow gives skill dmg and halo gives sk
 
 # Ridge > Hardened Cone
 the resilience break efficiency bonus never applies because it only checks hits tagged Bullet_11601_NormalBullet, which none of her auto attacks have
-
-# Ridge > Power Slide
-the auto attack dmg buff also has a hidden 8s cooldown
 
 # Ridge > Hasty Growth
 the seed orb duration is doubled to 6s so that is 100% increase not 50% like the text says
@@ -151,9 +142,6 @@ the energy gain cooldown is 10s, not the 5s in the text
 # Freesia > Frost Warning
 the extra hit only triggers from hits tagged 125_P24 (berserk aa and support skill), so ultimate hits never trigger it, and it has a hidden 1s cooldown
 
-# Freesia > Ocean of Law
-the atk buff has a hidden 1s cooldown
-
 # Flora > Perfect Acting
 the scorched butterfly also spawns when flora herself lands a crit hit, not only when the main trekker does
 
@@ -193,17 +181,11 @@ the extra hit deals 51% to 296% (hiddenparam1) of minova's atk, not the 55% to 2
 # Nazuka > Youth: Annihilation
 the flower petal has a 10% chance to instantly kill a normal target, not the 15% in the text
 
-# Mistique > Abominable Fester
-the phantom's dmg buff and stun have a hidden 1.5s cooldown
-
 # Eleanor > Flicker Sequence
 decreases dodge cooldown by 30%, not the 25% in the text
 
 # Eleanor > Precision Calibration
 the buff is only applied to hits on the normal attack slot so it doesnt increase wraith's whirlwind aa dmg, which is tagged as skill slot
-
-# Sparkla > Ticking Aftershock
-the 5 booby traps from bunny jaws shells have a hidden 2s cooldown
 
 # Chixia > Flame-Stained Ink
 burning a target with 4 stacks of ink also gives chixia 30% attack speed for 10s, which is not mentioned in the text at all
@@ -213,9 +195,6 @@ the text says 272% skill dmg but the buff only stacks 3 times at 68% each (game 
 
 # Chixia > Ink Brilliance
 critical hits during the main skill only extend the attack buff, not the skill itself, so the skill still lasts 3s (6s with sleepless flame)
-
-# Cosette > Nightscar Trace
-the cooldown reduction and claw marks also have a hidden 0.5s cooldown between triggers
 
 # Cosette > Nocturn Mark
 the 3rd mark is counted across all enemies instead of on the same target, so marking 3 different enemies triggers it, and it can trigger every 0.5s instead of once per second
@@ -228,9 +207,6 @@ the resilience reduction can only trigger once per second instead of every 0.5s 
 
 # Cosette > Phantom Shelter
 the def buff is also given while she casts her ultimate, not just while casting the support skill
-
-# Wraith > Ominous Vibe
-the laser proc has a hidden 1s cooldown
 
 # Chitose > Aqueous Phantasm
 mirror image's coiling serpents cant trigger it because their hit lacks 144_SnakeAtk_07, which is what aqueous phantasm checks
@@ -265,17 +241,8 @@ every ultimate hit adds a stack, not only hits on a different target, so one tar
 # Shia > Kick the Wave
 the text says the target takes more surfing skill dmg but the buff is actually on shia, so it applies to every target
 
-# Nazuna > Clean Sweep
-auto attacks within 1s after throwing a golden egg are skipped before the 20% roll, so eggs are at least ~1s apart
-
-# Suntide Willow > Skill: Luminous Leaper
-the bubble frog's squad atk buff has a hidden 1s cooldown
-
 # Suntide Willow > Foam Echo
 summoning a new bubble frog removes foam echo's atk buff from willow herself, but non-aqua teammates keep theirs
-
-# Firstlight Noya > Dawnflare
-radiance flurry can't be granted again until 8s after the last use, and the granted skill expires after 10s and all 17 glows are lost if it isn't used
 
 # Soaring Blue > Horn of Departure
 the skill dmg bonus from bright tide stacks applies to any teammate's damage, not just aqua trekkers

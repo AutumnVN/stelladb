@@ -1,5 +1,6 @@
 ---
 // @ts-nocheck
+import Tabs from '@/components/Tabs.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import { getNoteEntries, slugify } from '@/scripts/note.js';
@@ -86,31 +87,49 @@ function getTarget(page, heading) {
     return null;
 }
 
-const notes = getNoteEntries().map((note) => ({
+const entries = getNoteEntries().map((note) => ({
     ...note,
     id: slugify(`${note.page} ${note.heading}`),
     href: getTarget(note.page, note.heading),
 }));
+const bugs = entries.filter((note) => note.isBug);
+const notes = entries.filter((note) => !note.isBug);
 ---
 
-<Layout title="Bug List | stelladb" description={`${notes.length} bugs for you to cause yostar engineers unpaid overtime`}>
+<Layout title="Bug List | stelladb" description={`${bugs.length} bugs for you to cause yostar engineers unpaid overtime`}>
     <div class="page">
         <div class="header">
-            <div>
-                <h1>Bug List</h1>
-                <p>{notes.length} bugs for you to cause yostar engineers unpaid overtime</p>
-            </div>
+            <h1>Bug List</h1>
+            <Tabs>
+                <button data-tab="bug" class="tab active">Bug</button>
+                <button data-tab="note" class="tab">Note</button>
+            </Tabs>
         </div>
 
         <div class="content">
-            {notes.map((note) => <article class="note" id={note.id}>
-                <h2>
-                    {note.href ? <a href={note.href}> {note.page} &gt; {note.heading} </a> : <> {note.page} &gt; {note.heading} </>}
-                </h2>
-                {note.html.map((body) => (
-                    <p class="indent" set:html={body} />
-                ))}
-            </article>)}
+            <section id="bug" class="tab-panel">
+                <p class="summary">{bugs.length} bugs for you to cause yostar engineers unpaid overtime</p>
+                {bugs.map((note) => <article class="note" id={note.id}>
+                    <h2>
+                        {note.href ? <a href={note.href}> {note.page} &gt; {note.heading} </a> : <> {note.page} &gt; {note.heading} </>}
+                    </h2>
+                    {note.html.map((body) => (
+                        <p class="indent" set:html={body} />
+                    ))}
+                </article>)}
+            </section>
+
+            <section id="note" class="tab-panel" hidden>
+                <p class="summary">{notes.length} notes, these are not really a bug, just hidden mechanic</p>
+                {notes.map((note) => <article class="note" id={note.id}>
+                    <h2>
+                        {note.href ? <a href={note.href}> {note.page} &gt; {note.heading} </a> : <> {note.page} &gt; {note.heading} </>}
+                    </h2>
+                    {note.html.map((body) => (
+                        <p class="indent" set:html={body} />
+                    ))}
+                </article>)}
+            </section>
         </div>
     </div>
 </Layout>
@@ -122,13 +141,9 @@ const notes = getNoteEntries().map((note) => ({
         .header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-end;
+            align-items: center;
             gap: 1rem;
             margin-bottom: 1rem;
-
-            > div:first-child {
-                min-width: 0;
-            }
         }
 
         h1 {
@@ -136,7 +151,7 @@ const notes = getNoteEntries().map((note) => ({
             font-size: 1.5rem;
         }
 
-        .header p {
+        .content > .tab-panel > .summary {
             margin: 0.35rem 0 0;
             max-width: 60ch;
             color: var(--muted);

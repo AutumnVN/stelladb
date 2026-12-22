@@ -1,5 +1,5 @@
 // @ts-nocheck
-const NOTE_FILE = import.meta.glob('../content/note/**/*.md', { query: '?raw', import: 'default', eager: true });
+const NOTE_FILE = import.meta.glob('../content/bug/**/*.md', { query: '?raw', import: 'default', eager: true });
 const ORDER_RE = /^\s*\d+\s*(?:[.)]\s*)?/;
 const HEADING_RE = /<h([23])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
 const TAG_RE = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)([^>]*)>/g;
@@ -127,7 +127,7 @@ function renderBody(lines) {
         .map((paragraph) => renderInline(paragraph));
 }
 
-function parseNote(raw) {
+function parseNote(raw, isBug) {
     const { body } = parseFrontmatter(raw);
     const entries = [];
     let current = null;
@@ -154,13 +154,13 @@ function parseNote(raw) {
                 continue;
             }
             currentPage = null;
-            current = { page: title.slice(0, split).trim(), heading: title.slice(split + 1).trim() };
+            current = { page: title.slice(0, split).trim(), heading: title.slice(split + 1).trim(), isBug };
             continue;
         }
 
         if ((line.startsWith('## ') || line.startsWith('### ')) && currentPage) {
             flush();
-            current = { page: currentPage, heading: line.replace(/^#+\s+/, '').trim() };
+            current = { page: currentPage, heading: line.replace(/^#+\s+/, '').trim(), isBug };
             continue;
         }
 
@@ -172,16 +172,20 @@ function parseNote(raw) {
     return entries;
 }
 
+function isBugNote(path) {
+    return path.endsWith('/bug.md');
+}
+
 function buildIndex() {
     const byPage = new Map();
-    for (const raw of Object.values(NOTE_FILE)) {
-        for (const entry of parseNote(raw)) {
+    for (const [path, raw] of Object.entries(NOTE_FILE)) {
+        for (const entry of parseNote(raw, isBugNote(path))) {
             for (const key of pageKeys(entry.page)) {
                 if (!byPage.has(key)) byPage.set(key, new Map());
                 const targets = byPage.get(key);
                 for (const target of headingKeys(entry.heading)) {
                     if (!targets.has(target)) targets.set(target, []);
-                    targets.get(target).push(...entry.html);
+                    targets.get(target).push(...entry.html.map((html) => ({ html, isBug: entry.isBug })));
                 }
             }
         }
@@ -199,17 +203,17 @@ export function getNote(pageTitle) {
 }
 
 export function getNoteEntries() {
-    return Object.values(NOTE_FILE).flatMap((raw) => parseNote(raw));
+    return Object.entries(NOTE_FILE).flatMap(([path, raw]) => parseNote(raw, isBugNote(path)));
 }
 
 export function findNote(note, heading) {
     const found = [];
     const seen = new Set();
     for (const key of headingKeys(heading)) {
-        for (const html of note.get(key) || []) {
-            if (seen.has(html)) continue;
-            seen.add(html);
-            found.push(html);
+        for (const item of note.get(key) || []) {
+            if (seen.has(item.html)) continue;
+            seen.add(item.html);
+            found.push(item);
         }
     }
     return found;
@@ -290,7 +294,7 @@ export function injectNote(html, pageTitle) {
         const end = i + 1 < headings.length ? headings[i + 1].index : html.length;
         const close = findIndentEnd(html.slice(start, end));
         const at = close === -1 ? start : start + close;
-        insertions.push({ at, html: bodies.map((body) => `<p class="small">${body}</p>`).join('') });
+        insertions.push({ at, html: bodies.map((body) => `<p class="small">${body.isBug ? 'bug' : 'note'}: ${body.html}</p>`).join('') });
     }
 
     if (!insertions.length) return html;

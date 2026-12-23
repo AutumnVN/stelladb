@@ -3,7 +3,7 @@
 import Layout from '@/layouts/Layout.astro';
 import Tabs from '@/components/Tabs.astro';
 import SearchInput from '@/components/SearchInput.astro';
-import { unpackPotentialData } from '@/scripts/potentialPack.js';
+import { unpackBuildData } from '@/scripts/potentialPack.js';
 import { fetchJson } from '@/scripts/fetchJson.js';
 
 export const prerender = false;
@@ -11,6 +11,9 @@ export const prerender = false;
 const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
 const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterlite.json';
 const WORD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/word.json';
+const DISC_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json';
+const NOTE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/SubNoteSkill.json';
+const NOTE_LANG_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/language/en_US/SubNoteSkill.json';
 
 function findPotentialDef(charObj, id) {
     for (const arr of Object.values(charObj.potential)) {
@@ -21,21 +24,64 @@ function findPotentialDef(charObj, id) {
     return null;
 }
 
+function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
 const { params } = Astro;
 const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
 
-const [data, characterData, word] = await Promise.all([fetchJson(DATA_URL), fetchJson(CHARACTER_URL), fetchJson(WORD_URL)]);
+const [data, characterData, word, discData, noteCfg, noteLang] = await Promise.all([
+    fetchJson(DATA_URL),
+    fetchJson(CHARACTER_URL),
+    fetchJson(WORD_URL),
+    fetchJson(DISC_URL),
+    fetchJson(NOTE_URL),
+    fetchJson(NOTE_LANG_URL),
+]);
 
-const unpack = unpackPotentialData(id, data);
-if (!unpack) {
+const preset = unpackBuildData(id, data);
+if (!preset) {
     return Astro.redirect('/404');
 }
 
-const isValid = unpack.every((c) => characterData[c.CharId] && c.Potentials.every((p) => findPotentialDef(characterData[c.CharId], p.Id)));
+const unpack = preset.chars;
+const mainDiscs = preset.discs.slice(0, 3).filter((discId) => discId !== 0);
+const supportDiscs = preset.discs.slice(3, 6).filter((discId) => discId !== 0);
+const usedDiscs = [...mainDiscs, ...supportDiscs];
+const noteEntries = Object.entries(preset.notes)
+    .map(([noteId, count]) => ({ id: +noteId, count }))
+    .sort((a, b) => a.id - b.id);
+const noteNameToId = {};
+for (const [noteId, cfg] of Object.entries(noteCfg)) {
+    noteNameToId[noteLang[cfg.Name]] = +noteId;
+}
+function harmonySkillLevel(skill) {
+    if (!skill || !skill.requirements) return 0;
+    for (let i = skill.requirements.length - 1; i >= 0; i--) {
+        const req = skill.requirements[i];
+        if (Object.entries(req).every(([name, count]) => (preset.notes[noteNameToId[name]] ?? 0) >= count)) return i + 1;
+    }
+    return 0;
+}
+const harmonyLevels = [0, 1].map((row) => [0, 1, 2].map((col) => {
+    const disc = discData[preset.discs[col]];
+    if (!disc) return 0;
+    return harmonySkillLevel(row === 0 ? disc.secondarySkill1 : disc.secondarySkill2);
+}));
+
+const isValid =
+    unpack.every((c) => characterData[c.CharId] && c.Potentials.every((p) => findPotentialDef(characterData[c.CharId], p.Id))) &&
+    usedDiscs.every((discId) => discData[discId]) &&
+    noteEntries.every((note) => noteCfg[note.id]);
 const characterNamesList = isValid ? unpack.map((c) => characterData[c.CharId].name).join(', ') : '';
 const levelCountSummary = isValid ? unpack.map((c) => c.Potentials.reduce((s, p) => s + p.Level, 0)).join('/') : '';
 const totalPotentialsLevel = isValid ? unpack.reduce((acc, c) => acc + c.Potentials.reduce((s, p) => s + p.Level, 0), 0) : 0;
-const desc = isValid ? `${characterNamesList} • ${levelCountSummary} • ${totalPotentialsLevel} total` : 'Build preset id is not valid';
+const mainDiscNames = isValid ? mainDiscs.map((discId) => discData[discId].name).join(' • ') : '';
+const supportDiscNames = isValid ? supportDiscs.map((discId) => discData[discId].name).join(' • ') : '';
+const desc = isValid
+    ? [`${characterNamesList} • ${levelCountSummary} • ${totalPotentialsLevel} total`, mainDiscNames, supportDiscNames].filter(Boolean).join('\n')
+    : 'Build preset id is not valid';
 
 let html = '';
 if (isValid) {
@@ -53,8 +99,37 @@ if (isValid) {
     const cellW = imgW * nImages + padding * (nImages - 1);
     const cellH = imgH;
 
-    const svgW = cellW * cols;
-    const svgH = cellH * rows;
+    const gridW = cellW * cols;
+
+    const discSize = 112;
+    const discGap = 12;
+    const discGroupGap = 24;
+    const mainDiscsW = mainDiscs.length ? mainDiscs.length * discSize + (mainDiscs.length - 1) * discGap : 0;
+    const supportDiscsW = supportDiscs.length ? supportDiscs.length * discSize + (supportDiscs.length - 1) * discGap : 0;
+    const discRowW = mainDiscsW + supportDiscsW + (mainDiscsW && supportDiscsW ? discGroupGap : 0);
+
+    const noteSize = 56;
+    const noteItemW = 96;
+    const noteGap = 12;
+    const noteRowW = noteEntries.length ? noteEntries.length * noteItemW + (noteEntries.length - 1) * noteGap : 0;
+
+    const hasDiscs = discRowW > 0;
+    const hasNotes = noteRowW > 0;
+    const hasHarmony = hasDiscs || hasNotes;
+    const footerGap = 0;
+    const harmonyColW = 36;
+    const harmonyW = harmonyColW * 3;
+    const harmonyGap = 16;
+    const harmonyHeaderH = 20;
+    const harmonyHeaderGap = 8;
+    const harmonyRowH = 32;
+    const harmonyRowGap = 6;
+    const harmonyH = harmonyHeaderH + harmonyHeaderGap + harmonyRowH * 2 + harmonyRowGap;
+    const harmonyTop = hasDiscs ? (discSize - harmonyH) / 2 : 0;
+    const layoutW = Math.max(gridW, hasHarmony ? discRowW + (harmonyW + harmonyGap) * 2 : discRowW);
+    const overallW = Math.max(layoutW, noteRowW);
+    const preferBgUrl = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp';
+    const preferHeartUrl = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp';
 
     function sortPots(pots) {
         if (!pots || !pots.length) return [];
@@ -105,7 +180,7 @@ if (isValid) {
             });
     }
 
-    html += `<div style="display:inline-block;max-width:100vw;width:${svgW}px;height:${svgH}px;">`;
+    html += `<div style="display:inline-block;max-width:100vw;width:${overallW}px;">`;
 
     for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
@@ -124,7 +199,7 @@ if (isValid) {
         const leftOffset = Math.round(-(scaledW - imgW) / 2);
         const topOffset = Math.round(-(scaledH - imgH) / 2);
 
-        html += `<div style="width:${cellW}px;height:${cellH}px;display:inline-block;vertical-align:top;">`;
+        html += `<div style="width:${cellW}px;height:${cellH}px;display:block;margin:0 auto;">`;
 
         html += `<div style="width:${imgW}px;height:${imgH}px;overflow:hidden;position:relative;display:inline-block;">`;
         if (charImg) {
@@ -151,6 +226,12 @@ if (isValid) {
             if (!(k < 2 && p.Level === 1)) {
                 const ff = "'MiSansLatin-Semibold', sans-serif";
                 html += `<div style="position:absolute;left:15px;top:0px;pointer-events:none;color:#568;font-size:16px;font-family:${ff};">${p.Level}</div>`;
+            }
+            if (p.Prefer) {
+                html += `<div style="position:absolute;right:1px;top:2px;width:56px;height:38px;pointer-events:none;">`;
+                html += `<img src="${preferBgUrl}" alt="" width="56" height="38" style="display:block;width:56px;height:38px;" />`;
+                html += `<img src="${preferHeartUrl}" alt="" width="30" height="25" style="position:absolute;left:14px;top:5px;display:block;width:30px;height:25px;" />`;
+                html += `</div>`;
             }
 
             let potentialDesc = '';
@@ -182,10 +263,76 @@ if (isValid) {
         html += `</div>`;
     }
 
+    if (hasDiscs || hasNotes) {
+        const discImgUrl = (discId) => `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+
+        html += `<div style="margin-top:12px;width:${layoutW}px;max-width:100%;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:1fr ${discRowW}px 1fr;align-items:start;">`;
+
+        if (hasHarmony) {
+            html += `<div style="justify-self:center;width:${harmonyW}px;margin-top:${harmonyTop}px;color:var(--muted);font-family:'MiSansLatin-Semibold',sans-serif;text-align:center;">`;
+            html += `<div style="font-size:${harmonyHeaderH}px;line-height:1;margin-bottom:${harmonyHeaderGap}px;">harmony</div>`;
+            html += `<div style="display:grid;grid-template-columns:repeat(3,${harmonyColW}px);row-gap:${harmonyRowGap}px;font-size:26px;line-height:${harmonyRowH}px;text-align:center;color:var(--text);">`;
+            for (const row of harmonyLevels) {
+                for (const level of row) html += `<div>${level}</div>`;
+            }
+            html += `</div></div>`;
+        } else {
+            html += `<div></div>`;
+        }
+
+        html += `<div style="display:flex;flex-direction:column;align-items:center;gap:${footerGap}px;">`;
+
+        if (hasDiscs) {
+            html += `<div style="display:flex;align-items:center;justify-content:center;gap:${discGroupGap}px;">`;
+
+            const addDiscGroup = (discIds) => {
+                if (!discIds.length) return;
+                html += `<div style="display:flex;align-items:center;gap:${discGap}px;">`;
+                for (const discId of discIds) {
+                    const disc = discData[discId];
+                    const discName = escapeHtml(disc.name);
+                    html += `<a href="/disc/${discId}" class="tooltip" target="_blank" style="display:block;flex:none;width:${discSize}px;height:${discSize}px;">`;
+                    html += `<img src="${discImgUrl(discId)}" alt="${discName}" width="${discSize}" height="${discSize}" style="object-fit:cover;display:block;" />`;
+                    html += `<div class="tooltip-text" style="position:fixed;z-index:727;">`;
+                    html += `<b style="display:block;margin-bottom:6px">${discName}</b>`;
+                    html += `<p style="margin:0">${disc.star}★ ${disc.element}<br />${escapeHtml(disc.mainSkill.name)}${disc.secondarySkill1 ? `<br />${escapeHtml(disc.secondarySkill1.name)}` : ''}${disc.secondarySkill2 ? `<br />${escapeHtml(disc.secondarySkill2.name)}` : ''}</p>`;
+                    html += `</div></a>`;
+                }
+                html += `</div>`;
+            };
+
+            addDiscGroup(mainDiscs);
+            addDiscGroup(supportDiscs);
+            html += `</div>`;
+        }
+
+        if (hasNotes) {
+            html += `<div style="display:flex;align-items:center;justify-content:center;gap:${noteGap}px;width:max-content;">`;
+            for (const note of noteEntries) {
+                const cfg = noteCfg[note.id];
+                const name = escapeHtml(noteLang[cfg.Name] ?? cfg.Name);
+                const brief = escapeHtml(noteLang[cfg.BriefDesc] ?? cfg.BriefDesc);
+                html += `<div class="tooltip" style="display:flex;align-items:center;gap:8px;flex:none;width:${noteItemW}px;">`;
+                html += `<img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp" alt="${name}" width="${noteSize}" height="${noteSize}" style="object-fit:cover;display:block;" />`;
+                html += `<span style="color:var(--muted);font-size:22px;line-height:1;">${note.count}</span>`;
+                html += `<div class="tooltip-text" style="position:fixed;z-index:727;">`;
+                html += `<b style="display:block;margin-bottom:6px">${name}</b>`;
+                html += `<p style="margin:0">${brief}</p>`;
+                html += `<p class="small" style="margin:6px 0 0">${note.count} total</p>`;
+                html += `</div></div>`;
+            }
+            html += `</div>`;
+        }
+
+        html += `</div>`;
+        html += `<div></div>`;
+        html += `</div>`;
+    }
+
     html += `</div>`;
 }
 
-const embedLines = desc.split(' • ');
+const embedLines = desc.split('\n');
 
 const embed = JSON.stringify({
     component: {
@@ -201,7 +348,7 @@ const embed = JSON.stringify({
 
     {isValid && (
         <>
-            <p>{desc}</p>
+            <p class="build-desc">{desc}</p>
             <div class="build-preview" set:html={html} />
         </>
     )}
@@ -231,6 +378,10 @@ const embed = JSON.stringify({
         src: url('/MiSansLatin-Semibold.woff2') format('woff2');
         font-family: 'MiSansLatin-Semibold';
         font-display: swap;
+    }
+
+    .build-desc {
+        white-space: pre-line;
     }
 
     .build-preview {

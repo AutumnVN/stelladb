@@ -1,4 +1,35 @@
-import { Buffer } from 'buffer';
+const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function encodeBase64(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 3) {
+        const b0 = bytes[i];
+        const b1 = bytes[i + 1];
+        const b2 = bytes[i + 2];
+        out += BASE64_CHARS[b0 >> 2];
+        out += BASE64_CHARS[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)];
+        out += b1 === undefined ? '=' : BASE64_CHARS[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)];
+        out += b2 === undefined ? '=' : BASE64_CHARS[b2 & 63];
+    }
+    return out;
+}
+
+function decodeBase64(str) {
+    const bytes = [];
+    let buffer = 0;
+    let bits = 0;
+    for (const char of str.replace(/=+$/, '')) {
+        const value = BASE64_CHARS.indexOf(char);
+        if (value === -1) throw new Error('Invalid base64');
+        buffer = (buffer << 6) | value;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push((buffer >> bits) & 0xff);
+        }
+    }
+    return bytes;
+}
 
 export function packPotentialData(tbCharPotential, charCfgMap = {}) {
     if (!Array.isArray(tbCharPotential) || tbCharPotential.length !== 3) {
@@ -71,10 +102,55 @@ export function packPotentialData(tbCharPotential, charCfgMap = {}) {
         bytes.push(byte & 0xFF);
     }
 
-    return Buffer.from(bytes).toString('base64');
+    return encodeBase64(bytes);
 }
 
-export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
+export function packBuildData(tbCharPotential, discs = [], notes = {}, charCfgMap = {}) {
+    const base64 = packPotentialData(tbCharPotential, charCfgMap);
+    if (!base64) return null;
+
+    const bytes = decodeBase64(base64);
+    const bitBuffer = [];
+    const addBit = (b) => bitBuffer.push(b ? 1 : 0);
+    const writeBits = (value, numBits) => {
+        for (let i = numBits - 1; i >= 0; i--) {
+            addBit((value >>> i) & 1);
+        }
+    };
+    const toUint32 = (num) => {
+        num = Math.floor(num || 0);
+        if (num < 0) num = 0;
+        if (num > 0xffffffff) num = 0xffffffff;
+        return num >>> 0;
+    };
+
+    writeBits(183, 8);
+    for (let i = 0; i < 6; i++) {
+        writeBits(toUint32(discs[i]), 32);
+    }
+
+    const noteList = Object.entries(notes)
+        .map(([id, count]) => ({ id: +id, count: Math.min(count | 0, 255) }))
+        .filter((note) => note.count > 0)
+        .sort((a, b) => a.id - b.id);
+    writeBits(noteList.length, 8);
+    for (const note of noteList) {
+        writeBits(toUint32(note.id), 32);
+        writeBits(note.count, 8);
+    }
+
+    for (let i = 0; i < bitBuffer.length; i += 8) {
+        let byte = 0;
+        for (let j = 0; j < 8; j++) {
+            byte = (byte << 1) | (bitBuffer[i + j] || 0);
+        }
+        bytes.push(byte & 0xff);
+    }
+
+    return encodeBase64(bytes);
+}
+
+export function unpackBuildData(b64Str, charCfgMap = {}, options = {}) {
     if (!b64Str || typeof b64Str !== 'string') return null;
 
     b64Str = b64Str.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
@@ -89,7 +165,7 @@ export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
 
     let packed;
     try {
-        packed = Buffer.from(b64Str, 'base64');
+        packed = decodeBase64(b64Str);
     } catch (e) {
         console.error('Base64 decode failed:', e && e.message);
         return null;
@@ -114,6 +190,8 @@ export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
     };
 
     const tbCharPotential = [];
+    const discs = Array(6).fill(0);
+    const notes = {};
     try {
         for (let i = 0; i < 3; i++) {
             const nCharId = readBits(32);
@@ -160,11 +238,52 @@ export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
             ok = ok && unpack_potential(entry.Potentials, cfg.CommonPotentialIds, false);
             if (!ok) return null;
         }
+
+        bitIndex = Math.ceil(bitIndex / 8) * 8;
+        if (bitIndex + 8 <= bitBuffer.length && readBits(8) === 183) {
+            for (let i = 0; i < 6; i++) {
+                discs[i] = readBits(32);
+            }
+            const noteKinds = readBits(8);
+            for (let i = 0; i < noteKinds; i++) {
+                const noteId = readBits(32);
+                const count = readBits(8);
+                notes[noteId] = count;
+            }
+            if (bitIndex + 8 <= bitBuffer.length && readBits(8) === 197) {
+                const preferByteLen = 5;
+                if (bitIndex + preferByteLen * 8 <= bitBuffer.length) {
+                    const preferBytes = [];
+                    for (let i = 0; i < preferByteLen; i++) {
+                        preferBytes.push(readBits(8));
+                    }
+                    for (let k = 0; k < 3; k++) {
+                        const entry = tbCharPotential[k];
+                        const cfg = charCfgMap[entry.CharId];
+                        const normalIds = k === 0 ? cfg.MasterNormalPotentialIds : cfg.AssistNormalPotentialIds;
+                        const preferIds = [...normalIds, ...cfg.CommonPotentialIds].slice(0, 12);
+                        for (let i = 0; i < preferIds.length; i++) {
+                            const preferBit = k * 12 + i;
+                            const byte = preferBytes[preferBit >> 3];
+                            if ((byte >> (7 - (preferBit & 7))) & 1) {
+                                const pot = entry.Potentials.find((p) => p.Id === preferIds[i]);
+                                if (pot) pot.Prefer = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     } catch (error) {
         if (error instanceof RangeError) return null;
         throw error;
     }
 
-    return tbCharPotential;
+    return { chars: tbCharPotential, discs, notes };
+}
+
+export function unpackPotentialData(b64Str, charCfgMap = {}, options = {}) {
+    const result = unpackBuildData(b64Str, charCfgMap, options);
+    return result ? result.chars : null;
 }
 

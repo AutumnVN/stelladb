@@ -1,6 +1,6 @@
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 
-import { unpackPotentialData } from '@/scripts/potentialPack.js';
+import { unpackBuildData } from '@/scripts/potentialPack.js';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import wasmModule from '@/scripts/resvg.wasm?module';
 import { Buffer } from 'buffer';
@@ -20,16 +20,27 @@ export async function initWasmOnce() {
 }
 
 const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
+const DISC_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json';
+const NOTE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/SubNoteSkill.json';
+const NOTE_LANG_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/language/en_US/SubNoteSkill.json';
+const PREFER_BG_URL = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp';
+const PREFER_HEART_URL = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp';
 
 export async function GET({ params, request }) {
     const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
     const wasmPromise = initWasmOnce();
 
-    const charCfg = await fetchJson(DATA_URL);
+    const [charCfg, discData, noteCfg, noteLang] = await Promise.all([
+        fetchJson(DATA_URL),
+        fetchJson(DISC_URL),
+        fetchJson(NOTE_URL),
+        fetchJson(NOTE_LANG_URL),
+    ]);
 
-    const unpack = unpackPotentialData(id, charCfg);
-    if (!unpack) return new Response('Not found', { status: 404 });
+    const preset = unpackBuildData(id, charCfg);
+    if (!preset) return new Response('Not found', { status: 404 });
 
+    const unpack = preset.chars;
     const cols = 1;
     const rows = 3;
     const total = cols * rows;
@@ -44,8 +55,68 @@ export async function GET({ params, request }) {
     const cellW = imgW * nImages + padding * (nImages - 1);
     const cellH = imgH;
 
-    const svgW = cellW * cols;
-    const svgH = cellH * rows;
+    const gridW = cellW * cols;
+    const gridH = cellH * rows;
+
+    const mainDiscs = preset.discs.slice(0, 3).filter((discId) => discId !== 0);
+    const supportDiscs = preset.discs.slice(3, 6).filter((discId) => discId !== 0);
+    const noteEntries = Object.entries(preset.notes)
+        .map(([noteId, count]) => ({ id: +noteId, count }))
+        .sort((a, b) => a.id - b.id);
+
+    const noteNameToId = {};
+    for (const [noteId, cfg] of Object.entries(noteCfg)) {
+        noteNameToId[noteLang[cfg.Name]] = +noteId;
+    }
+    function harmonySkillLevel(skill) {
+        if (!skill || !skill.requirements) return 0;
+        for (let i = skill.requirements.length - 1; i >= 0; i--) {
+            const req = skill.requirements[i];
+            if (Object.entries(req).every(([name, count]) => (preset.notes[noteNameToId[name]] ?? 0) >= count)) return i + 1;
+        }
+        return 0;
+    }
+    const harmonyLevels = [0, 1].map((row) => [0, 1, 2].map((col) => {
+        const disc = discData[preset.discs[col]];
+        if (!disc) return 0;
+        return harmonySkillLevel(row === 0 ? disc.secondarySkill1 : disc.secondarySkill2);
+    }));
+
+    const discSize = 112;
+    const discGap = 12;
+    const discGroupGap = 24;
+    const mainDiscsW = mainDiscs.length ? mainDiscs.length * discSize + (mainDiscs.length - 1) * discGap : 0;
+    const supportDiscsW = supportDiscs.length ? supportDiscs.length * discSize + (supportDiscs.length - 1) * discGap : 0;
+    const discRowW = mainDiscsW + supportDiscsW + (mainDiscsW && supportDiscsW ? discGroupGap : 0);
+
+    const noteSize = 56;
+    const noteItemW = 96;
+    const noteGap = 12;
+    const noteRowW = noteEntries.length ? noteEntries.length * noteItemW + (noteEntries.length - 1) * noteGap : 0;
+
+    const hasDiscs = discRowW > 0;
+    const hasNotes = noteRowW > 0;
+    const hasHarmony = hasDiscs || hasNotes;
+    const footerGap = 0;
+    const footerH = (hasDiscs ? discSize : 0) + (hasDiscs && hasNotes ? footerGap : 0) + (hasNotes ? noteSize : 0);
+    const footerTop = 12;
+    const harmonyColW = 36;
+    const harmonyW = harmonyColW * 3;
+    const harmonyGap = 16;
+    const harmonyHeaderH = 20;
+    const harmonyHeaderGap = 8;
+    const harmonyRowH = 32;
+    const harmonyRowGap = 6;
+    const harmonyH = harmonyHeaderH + harmonyHeaderGap + harmonyRowH * 2 + harmonyRowGap;
+    const layoutW = Math.max(gridW, hasHarmony ? discRowW + (harmonyW + harmonyGap) * 2 : discRowW);
+
+    const svgW = Math.max(layoutW, noteRowW);
+    const svgH = gridH + (footerH ? footerTop + footerH : 0);
+    const gridX = (svgW - gridW) / 2;
+    const discStartX = (svgW - discRowW) / 2;
+    const noteStartX = (svgW - noteRowW) / 2;
+    const discY = gridH + footerTop;
+    const noteY = discY + (hasDiscs ? discSize + (hasNotes ? footerGap : 0) : 0);
 
     const imageUrls = new Set();
     for (let i = 0; i < cells.length; i++) {
@@ -56,6 +127,17 @@ export async function GET({ params, request }) {
         for (const p of potentials) {
             imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`);
         }
+        if (potentials.some((p) => p.Prefer)) {
+            imageUrls.add(PREFER_BG_URL);
+            imageUrls.add(PREFER_HEART_URL);
+        }
+    }
+    for (const discId of preset.discs) {
+        if (discId === 0) continue;
+        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`);
+    }
+    for (const note of noteEntries) {
+        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`);
     }
 
     const urlToData = {};
@@ -90,7 +172,7 @@ export async function GET({ params, request }) {
         const c = cells[i];
         const row = Math.floor(i / cols);
         const col = i % cols;
-        const x0 = col * cellW;
+        const x0 = gridX + col * cellW;
         const y0 = row * cellH;
         if (!c) continue;
 
@@ -120,6 +202,57 @@ export async function GET({ params, request }) {
             if (!(k < 2 && p.Level === 1)) {
                 const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
                 svg += `<text x="${px + 15}" y="${py + 16}" style="pointer-events:none; fill:#568; font-size:16px; font-family:${ff};">${p.Level}</text>`;
+            }
+            if (p.Prefer) {
+                const bg = urlToData[PREFER_BG_URL] || PREFER_BG_URL;
+                const heart = urlToData[PREFER_HEART_URL] || PREFER_HEART_URL;
+                const badgeX = px + imgW - 57;
+                const badgeY = py + 2;
+                svg += `<image href="${bg}" x="${badgeX}" y="${badgeY}" width="56" height="38" preserveAspectRatio="none"/>`;
+                svg += `<image href="${heart}" x="${badgeX + 14}" y="${badgeY + 5}" width="30" height="25" preserveAspectRatio="none"/>`;
+            }
+        }
+    }
+
+    if (hasDiscs) {
+        let discX = discStartX;
+        for (const discId of mainDiscs) {
+            const discUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+            const discImg = urlToData[discUrl] || discUrl;
+            svg += `<image href="${discImg}" x="${discX}" y="${discY}" width="${discSize}" height="${discSize}" preserveAspectRatio="xMidYMid slice"/>`;
+            discX += discSize + discGap;
+        }
+        if (mainDiscs.length && supportDiscs.length) discX += discGroupGap - discGap;
+        for (const discId of supportDiscs) {
+            const discUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+            const discImg = urlToData[discUrl] || discUrl;
+            svg += `<image href="${discImg}" x="${discX}" y="${discY}" width="${discSize}" height="${discSize}" preserveAspectRatio="xMidYMid slice"/>`;
+            discX += discSize + discGap;
+        }
+    }
+
+    if (hasNotes) {
+        const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
+        for (let i = 0; i < noteEntries.length; i++) {
+            const note = noteEntries[i];
+            const noteUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`;
+            const noteImg = urlToData[noteUrl] || noteUrl;
+            const nx = noteStartX + i * (noteItemW + noteGap);
+            svg += `<image href="${noteImg}" x="${nx}" y="${noteY}" width="${noteSize}" height="${noteSize}" preserveAspectRatio="xMidYMid slice"/>`;
+            svg += `<text x="${nx + noteSize + 8}" y="${noteY + 37}" style="fill:#568; font-size:22px; font-family:${ff};">${note.count}</text>`;
+        }
+    }
+
+    if (hasHarmony) {
+        const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
+        const harmonyLeft = discStartX - (layoutW - discRowW) / 4 - harmonyW / 2;
+        const harmonyTop = gridH + footerTop + (hasDiscs ? (discSize - harmonyH) / 2 : 0);
+        svg += `<text x="${harmonyLeft + harmonyW / 2}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#568; font-size:${harmonyHeaderH}px; font-family:${ff};">harmony</text>`;
+        for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 3; c++) {
+                const cx = harmonyLeft + c * harmonyColW + harmonyColW / 2;
+                const cy = harmonyTop + harmonyHeaderH + harmonyHeaderGap + r * (harmonyRowH + harmonyRowGap) + harmonyRowH / 2 + 9;
+                svg += `<text x="${cx}" y="${cy}" text-anchor="middle" style="fill:#568; font-size:26px; font-family:${ff};">${harmonyLevels[r][c]}</text>`;
             }
         }
     }

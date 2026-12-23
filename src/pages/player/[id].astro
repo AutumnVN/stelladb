@@ -108,8 +108,12 @@ const embed = JSON.stringify({
 
 <script>
     // @ts-nocheck
+    import { fetchJson } from '@/scripts/fetchJson.js';
+    import { CHARACTER_POTENTIAL_URL, packTeamBuildCode } from '@/scripts/leaderboard.js';
+
     const modalData = JSON.parse(document.getElementById('player-modal-data').textContent);
     const { seasons, meta, playerHeadData, characterIdData } = modalData;
+    const charPotentialData = await fetchJson(CHARACTER_POTENTIAL_URL);
 
     const modal = document.querySelector('#team-modal');
     const modalContent = document.querySelector('#team-modal-content');
@@ -209,8 +213,9 @@ const embed = JSON.stringify({
                     `;
                 }
 
-                const buildLinkHref = t.BuildCode ? `/build/${t.BuildCode}` : '#';
-                const buildLinkTarget = t.BuildCode ? 'target="_blank"' : '';
+                const buildCode = packTeamBuildCode(t, charPotentialData);
+                const buildLinkHref = buildCode ? `/build/${buildCode}` : '#';
+                const buildLinkTarget = buildCode ? 'target="_blank"' : '';
 
                 return `
                     <div class="modal-team">

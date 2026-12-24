@@ -9,7 +9,7 @@ export const HONOR_LANG_URL = `${SS_DATA_BASE}/language/en_US/Honor.json`;
 export const TITLE_LANG_URL = `${SS_DATA_BASE}/language/en_US/Title.json`;
 
 const HONOR_ASSET_BASE = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets';
-const HONOR_CDN = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/';
+const HONOR_CDN = 'https://wsrv.nl/?url=';
 const HONOR_STAR_SPRITE = { 1: 'zs_honor_level_0', 2: 'zs_honor_level_2', 3: 'zs_honor_level_1', 4: 'zs_honor_level_4', 5: 'zs_honor_level_3', 6: 'zs_honor_level_5', 75: 'zs_honor_level_74', 99: 'zs_honor_level_100' };
 const HONOR_STAR_LEFT = {
     big: [12.299, 19.339, 26.063, 32.787, 39.626],
@@ -21,7 +21,7 @@ const escapeHtml = (value) => `${value}`.replace(/[&<>"']/g, (char) => ({ '&': '
 function honorBgUrl(path, localized) {
     const file = path.split('/').pop();
     const container = localized ? 'assetbundles_en' : 'assetbundles';
-    return `${HONOR_CDN}${HONOR_ASSET_BASE}/${container}/icon/honortitle/${file}.webp`;
+    return `${HONOR_CDN}${HONOR_ASSET_BASE}/${container}/icon/honortitle/${file}.webp&output=webp`;
 }
 
 function honorSpriteUrl(name) {

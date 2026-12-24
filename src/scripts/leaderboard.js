@@ -37,7 +37,7 @@ export function playerIconUrl(icon, playerHeadData, { cdn = true } = {}) {
 
     const [, folder, file] = iconPath.split('/');
     const rawUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
-    return cdn ? `https://chino.is-a.dev/cdn-cgi/image/format=avif/${rawUrl}` : rawUrl;
+    return cdn ? `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp` : rawUrl;
 }
 
 

@@ -65,7 +65,7 @@ function formatDesc(desc, word) {
 
         return `<span class="word">
                 ${wordName}
-                ${word[id].icon ? `<span class="tooltip-icon"><img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                ${word[id].icon ? `<span class="tooltip-icon"><img src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
             </span>`;
     }
 
@@ -163,8 +163,8 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     const fit = Math.min(1, maxWidth / overallW);
     const n = (value) => Math.round(value * fit * 100) / 100;
     const px = (value) => `${n(value)}px`;
-    const preferBgUrl = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp';
-    const preferHeartUrl = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp';
+    const preferBgUrl = 'https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp&output=webp';
+    const preferHeartUrl = 'https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp&output=webp';
 
     let html = '';
 
@@ -179,7 +179,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         if (!c) continue;
 
         const char = characterData[c.CharId];
-        const charImg = char ? `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp` : null;
+        const charImg = char ? `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp&output=webp` : null;
 
         const scale = 1.1;
         const scaledW = Math.round(imgW * scale);
@@ -208,7 +208,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         for (let k = 0; k < potentials.length; k++) {
             const p = potentials[k];
             const potDef = findPotentialDef(char, p.Id);
-            const potImg = `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`;
+            const potImg = `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp&output=webp`;
             const potName = String(potDef.name).replace(/</g, '&lt;');
 
             html += `<span class="tooltip small" style="display:inline-block;width:${px(imgW)};height:${px(imgH)};vertical-align:top;margin-left:${px(padding)};position:relative;">`;
@@ -254,7 +254,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     }
 
     if (hasHarmony) {
-        const discImgUrl = (discId) => `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+        const discImgUrl = (discId) => `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp&output=webp`;
 
         html += `<div style="margin-top:${px(12)};width:${px(layoutW)};max-width:100%;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:1fr ${px(discRowW)} 1fr;align-items:start;">`;
 
@@ -297,7 +297,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
                 const name = escapeHtml(noteLang[cfg.Name] ?? cfg.Name);
                 const brief = escapeHtml(noteLang[cfg.BriefDesc] ?? cfg.BriefDesc);
                 html += `<div class="tooltip" style="display:flex;align-items:center;gap:${px(8)};flex:none;width:${px(noteItemW)};">`;
-                html += `<img src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp" alt="${name}" width="${noteSize}" height="${noteSize}" style="object-fit:cover;display:block;width:${px(noteSize)};height:${px(noteSize)};" />`;
+                html += `<img src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp&output=webp" alt="${name}" width="${noteSize}" height="${noteSize}" style="object-fit:cover;display:block;width:${px(noteSize)};height:${px(noteSize)};" />`;
                 html += `<span style="color:var(--muted);font-size:${px(22)};line-height:1;">${note.count}</span>`;
                 html += `<div class="tooltip-text" style="position:fixed;z-index:727;">`;
                 html += `<b style="display:block;margin-bottom:6px">${name}</b>`;

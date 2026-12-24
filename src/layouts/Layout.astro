@@ -338,7 +338,7 @@ if (import.meta.env.SSR) {
             statusEl.textContent = actText ? actLabel : d.discord_status || 'offline';
             activityEl.textContent = actText;
             activityEl.title = actText;
-            avatarEl.style.backgroundImage = `url("https://chino.is-a.dev/cdn-cgi/image/format=avif/https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.webp?size=128")`;
+            avatarEl.style.backgroundImage = `url("https://wsrv.nl/?url=${encodeURIComponent(`https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.webp?size=128`)}&output=webp")`;
             colorDot.style.background = STATUS_COLOR[d.discord_status] || STATUS_COLOR.offline;
             if (kvTextEl) {
                 kvTextEl.innerHTML = markdownToHtml(d.kv.text);

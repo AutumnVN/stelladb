@@ -147,7 +147,7 @@ export async function GET({ params, request }) {
     if (imageUrls.size) {
         const fetched = await Promise.all([...imageUrls].map(async (url) => {
             try {
-                const r = await fetch(`https://chino.is-a.dev/cdn-cgi/image/format=png/${url}`);
+                const r = await fetch(`https://wsrv.nl/?url=${encodeURIComponent(url)}&output=png`);
                 if (!r.ok) return [url, null];
                 const contentType = r.headers.get('content-type').split(';')[0].trim();
                 const ab = await r.arrayBuffer();

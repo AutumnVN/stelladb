@@ -146,7 +146,7 @@ const embed = JSON.stringify({
         const iconPath = playerHeadData[icon]?.Icon;
         if (!iconPath) return '';
         const [, folder, file] = iconPath.split('/');
-        return `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
+        return `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp&output=webp`;
     }
 
     let modalRequest = 0;

@@ -13,7 +13,7 @@ const PITY_CATEGORIES = [
     { storageId: 4, storageKey: 'DiscCardPool', label: 'Standard Disc', threshold: 120, rateUp: false },
     { storageId: 6, storageKey: 'CharacterCardRewardPool', label: 'Anniversary', threshold: 160, rateUp: false },
 ];
-const CDN_IMAGE = 'https://chino.is-a.dev/cdn-cgi/image/format=avif/';
+const CDN_IMAGE = 'https://wsrv.nl/?url=';
 const ASSETS = `${CDN_IMAGE}https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles`;
 const BANNER_ASSETS = `${CDN_IMAGE}https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles_en`;
 const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -784,10 +784,10 @@ function itemImage(item) {
     if (!item || item.id == null) return '';
     if (item.type === 'Disc') {
         const id = String(item.id).replace(/^.{2}/, '');
-        return `${ASSETS}/icon/outfit/outfit_${encodeURIComponent(id)}.webp`;
+        return `${ASSETS}/icon/outfit/outfit_${encodeURIComponent(id)}.webp&output=webp`;
     }
     if (item.type === 'Char') {
-        return `${ASSETS}/icon/head/head_${encodeURIComponent(item.id)}01_XL.webp`;
+        return `${ASSETS}/icon/head/head_${encodeURIComponent(item.id)}01_XL.webp&output=webp`;
     }
     return '';
 }
@@ -796,14 +796,14 @@ function rateUpImage(item, type) {
     if (!item || item.id == null) return '';
     if (type === 'disc') {
         const id = String(item.id).replace(/^.{2}/, '');
-        return `${ASSETS}/icon/outfit/outfit_${encodeURIComponent(id)}.webp`;
+        return `${ASSETS}/icon/outfit/outfit_${encodeURIComponent(id)}.webp&output=webp`;
     }
-    return `${ASSETS}/icon/head/head_${encodeURIComponent(item.id)}01_XL.webp`;
+    return `${ASSETS}/icon/head/head_${encodeURIComponent(item.id)}01_XL.webp&output=webp`;
 }
 
 function bannerIconUrl(banner) {
     const icon = String(banner?.icon || '').trim();
-    return icon ? `${BANNER_ASSETS}/icon/gacha/${encodeURIComponent(icon)}.webp` : '';
+    return icon ? `${BANNER_ASSETS}/icon/gacha/${encodeURIComponent(icon)}.webp&output=webp` : '';
 }
 
 async function loadDemo(url) {

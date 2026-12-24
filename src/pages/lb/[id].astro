@@ -583,7 +583,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col char">
                                                         <a class="char-link" href="/trekker/${item.id}">
-                                                            <img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
+                                                            <img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp&output=webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
                                                             <div class="player-name">${item.name}</div>
                                                         </a>
                                                     </div>
@@ -666,7 +666,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
                                                         <div class="team-name">${item.name}</div>
                                                     </div>
@@ -752,7 +752,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
 
                                                         <div class="team-name">${item.name}</div>
@@ -836,7 +836,7 @@ const embed = JSON.stringify({
         const iconPath = playerHeadData[icon]?.Icon;
         if (!iconPath) return '';
         const [, folder, file] = iconPath.split('/');
-        return `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
+        return `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp&output=webp`;
     }
 
     let modalRequest = 0;
@@ -916,7 +916,7 @@ const embed = JSON.stringify({
                 .map(([key, count]) => {
                     const prefix = key[0];
                     const id = key.slice(1);
-                    const iconUrl = prefix === 'p' ? `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${id}.webp` : `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${id.slice(2)}.webp`;
+                    const iconUrl = prefix === 'p' ? `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${id}.webp&output=webp` : `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${id.slice(2)}.webp&output=webp`;
                     return `
                         <div class="modal-grid-item" data-key="${key}" data-prefix="${prefix}" data-char-id="${prefix === 'p' ? getCharIdFromPotentialKey(key) : ''}" data-level-range="${levelRange}">
                             ${
@@ -978,7 +978,7 @@ const embed = JSON.stringify({
                             <div class="modal-potential-section">
                                 <div class="modal-section-top">
                                     <a class="modal-section-header" href="/trekker/${charId}">
-                                        <img class="char-icon" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${charId}01_XXL.webp" alt="${charName}" width="32" height="32" />
+                                        <img class="char-icon" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${charId}01_XXL.webp&output=webp" alt="${charName}" width="32" height="32" />
                                         <span>${charName}</span>
                                     </a>
                                     <div class="modal-grid-tabs">

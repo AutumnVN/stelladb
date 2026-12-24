@@ -84,6 +84,9 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     const noteEntries = Object.entries(preset.notes)
         .map(([noteId, count]) => ({ id: +noteId, count }))
         .sort((a, b) => a.id - b.id);
+    const hasDiscs = mainDiscs.length > 0 || supportDiscs.length > 0;
+    const hasNotes = noteEntries.length > 0;
+    const hasHarmony = hasDiscs || hasNotes;
     const noteNameToId = {};
     for (const [noteId, cfg] of Object.entries(noteCfg)) {
         noteNameToId[noteLang[cfg.Name]] = +noteId;
@@ -145,9 +148,6 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     const noteGap = 12;
     const noteRowW = noteEntries.length ? noteEntries.length * noteItemW + (noteEntries.length - 1) * noteGap : 0;
 
-    const hasDiscs = discRowW > 0;
-    const hasNotes = noteRowW > 0;
-    const hasHarmony = hasDiscs || hasNotes;
     const footerGap = 0;
     const harmonyColW = 36;
     const harmonyW = harmonyColW * 3;
@@ -253,22 +253,16 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         html += `</div>`;
     }
 
-    if (hasDiscs || hasNotes) {
+    if (hasHarmony) {
         const discImgUrl = (discId) => `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
 
         html += `<div style="margin-top:${px(12)};width:${px(layoutW)};max-width:100%;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:1fr ${px(discRowW)} 1fr;align-items:start;">`;
 
-        if (hasHarmony) {
-            html += `<div style="justify-self:center;width:${px(harmonyW)};margin-top:${px(harmonyTop)};color:var(--muted);font-family:'MiSansLatin-Semibold',sans-serif;text-align:center;">`;
-            html += `<div style="font-size:${px(harmonyHeaderH)};line-height:1;margin-bottom:${px(harmonyHeaderGap)};">harmony</div>`;
-            html += `<div style="display:grid;grid-template-columns:repeat(3,${px(harmonyColW)});row-gap:${px(harmonyRowGap)};font-size:${px(26)};line-height:${px(harmonyRowH)};text-align:center;color:var(--text);">`;
-            for (const row of harmonyLevels) {
-                for (const level of row) html += `<div>${level}</div>`;
-            }
-            html += `</div></div>`;
-        } else {
-            html += `<div></div>`;
-        }
+        html += `<div style="justify-self:center;width:100%;margin-top:${px(harmonyTop)};color:var(--muted);font-family:'MiSansLatin-Semibold',sans-serif;text-align:center;">`;
+        html += `<div style="font-size:${px(harmonyHeaderH)};line-height:1;margin-bottom:${px(harmonyHeaderGap)};">potentials</div>`;
+        html += `<div style="font-size:${px(20)};line-height:${px(harmonyRowH)};color:var(--text);white-space:nowrap;">${levelCountSummary.split('/').join(' / ')}</div>`;
+        html += `<div style="font-size:${px(18)};line-height:${px(harmonyRowH)};color:var(--text);white-space:nowrap;">${totalPotentialsLevel} total</div>`;
+        html += `</div>`;
 
         html += `<div style="display:flex;flex-direction:column;align-items:center;gap:${px(footerGap)};">`;
 
@@ -315,7 +309,13 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         }
 
         html += `</div>`;
-        html += `<div></div>`;
+        html += `<div style="justify-self:center;width:${px(harmonyW)};margin-top:${px(harmonyTop)};color:var(--muted);font-family:'MiSansLatin-Semibold',sans-serif;text-align:center;">`;
+        html += `<div style="font-size:${px(harmonyHeaderH)};line-height:1;margin-bottom:${px(harmonyHeaderGap)};">harmony</div>`;
+        html += `<div style="display:grid;grid-template-columns:repeat(3,${px(harmonyColW)});row-gap:${px(harmonyRowGap)};font-size:${px(26)};line-height:${px(harmonyRowH)};text-align:center;color:var(--text);">`;
+        for (const row of harmonyLevels) {
+            for (const level of row) html += `<div>${level}</div>`;
+        }
+        html += `</div></div>`;
         html += `</div>`;
     }
 

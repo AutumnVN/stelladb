@@ -82,6 +82,9 @@ export async function GET({ params, request }) {
         return harmonySkillLevel(row === 0 ? disc.secondarySkill1 : disc.secondarySkill2);
     }));
 
+    const potLevels = unpack.map((c) => c.Potentials.reduce((s, p) => s + p.Level, 0)).join(' / ');
+    const potTotal = unpack.reduce((acc, c) => acc + c.Potentials.reduce((s, p) => s + p.Level, 0), 0);
+
     const discSize = 112;
     const discGap = 12;
     const discGroupGap = 24;
@@ -245,7 +248,7 @@ export async function GET({ params, request }) {
 
     if (hasHarmony) {
         const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
-        const harmonyLeft = discStartX - (layoutW - discRowW) / 4 - harmonyW / 2;
+        const harmonyLeft = discStartX + discRowW + (layoutW - discRowW) / 4 - harmonyW / 2;
         const harmonyTop = gridH + footerTop + (hasDiscs ? (discSize - harmonyH) / 2 : 0);
         svg += `<text x="${harmonyLeft + harmonyW / 2}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#568; font-size:${harmonyHeaderH}px; font-family:${ff};">harmony</text>`;
         for (let r = 0; r < 2; r++) {
@@ -255,6 +258,12 @@ export async function GET({ params, request }) {
                 svg += `<text x="${cx}" y="${cy}" text-anchor="middle" style="fill:#568; font-size:26px; font-family:${ff};">${harmonyLevels[r][c]}</text>`;
             }
         }
+
+        const potCenterX = discStartX - (layoutW - discRowW) / 4;
+        const potLevelY = harmonyTop + harmonyHeaderH + harmonyHeaderGap + harmonyRowH / 2 + 7;
+        svg += `<text x="${potCenterX}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#568; font-size:${harmonyHeaderH}px; font-family:${ff};">potentials</text>`;
+        svg += `<text x="${potCenterX}" y="${potLevelY}" text-anchor="middle" style="fill:#568; font-size:20px; font-family:${ff};">${potLevels}</text>`;
+        svg += `<text x="${potCenterX}" y="${potLevelY + harmonyRowH}" text-anchor="middle" style="fill:#568; font-size:18px; font-family:${ff};">${potTotal} total</text>`;
     }
 
     svg += `</svg>`;

@@ -169,7 +169,7 @@ export async function GET({ params, request }) {
     let svg = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     svg += `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
     if (embeddedFontStyle) svg += `<defs><style type="text/css"><![CDATA[${embeddedFontStyle}]]></style></defs>`;
-    svg += `<rect x="0" y="0" width="${svgW}" height="${svgH}" fill="#eee"/>`;
+    svg += `<rect x="0" y="0" width="${svgW}" height="${svgH}" fill="#111"/>`;
 
     for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
@@ -242,7 +242,7 @@ export async function GET({ params, request }) {
             const noteImg = urlToData[noteUrl] || noteUrl;
             const nx = noteStartX + i * (noteItemW + noteGap);
             svg += `<image href="${noteImg}" x="${nx}" y="${noteY}" width="${noteSize}" height="${noteSize}" preserveAspectRatio="xMidYMid slice"/>`;
-            svg += `<text x="${nx + noteSize + 8}" y="${noteY + 37}" style="fill:#568; font-size:22px; font-family:${ff};">${note.count}</text>`;
+            svg += `<text x="${nx + noteSize + 8}" y="${noteY + 37}" style="fill:#bbb; font-size:22px; font-family:${ff};">${note.count}</text>`;
         }
     }
 
@@ -250,27 +250,27 @@ export async function GET({ params, request }) {
         const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
         const harmonyLeft = discStartX + discRowW + (layoutW - discRowW) / 4 - harmonyW / 2;
         const harmonyTop = gridH + footerTop + (hasDiscs ? (discSize - harmonyH) / 2 : 0);
-        svg += `<text x="${harmonyLeft + harmonyW / 2}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#568; font-size:${harmonyHeaderH}px; font-family:${ff};">harmony</text>`;
+        svg += `<text x="${harmonyLeft + harmonyW / 2}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#bbb; font-size:${harmonyHeaderH}px; font-family:${ff};">harmony</text>`;
         for (let r = 0; r < 2; r++) {
             for (let c = 0; c < 3; c++) {
                 const cx = harmonyLeft + c * harmonyColW + harmonyColW / 2;
                 const cy = harmonyTop + harmonyHeaderH + harmonyHeaderGap + r * (harmonyRowH + harmonyRowGap) + harmonyRowH / 2 + 9;
-                svg += `<text x="${cx}" y="${cy}" text-anchor="middle" style="fill:#568; font-size:26px; font-family:${ff};">${harmonyLevels[r][c]}</text>`;
+                svg += `<text x="${cx}" y="${cy}" text-anchor="middle" style="fill:#eee; font-size:26px; font-family:${ff};">${harmonyLevels[r][c]}</text>`;
             }
         }
 
         const potCenterX = discStartX - (layoutW - discRowW) / 4;
         const potLevelY = harmonyTop + harmonyHeaderH + harmonyHeaderGap + harmonyRowH / 2 + 7;
-        svg += `<text x="${potCenterX}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#568; font-size:${harmonyHeaderH}px; font-family:${ff};">potentials</text>`;
-        svg += `<text x="${potCenterX}" y="${potLevelY}" text-anchor="middle" style="fill:#568; font-size:20px; font-family:${ff};">${potLevels}</text>`;
-        svg += `<text x="${potCenterX}" y="${potLevelY + harmonyRowH}" text-anchor="middle" style="fill:#568; font-size:18px; font-family:${ff};">${potTotal} total</text>`;
+        svg += `<text x="${potCenterX}" y="${harmonyTop + harmonyHeaderH}" text-anchor="middle" style="fill:#bbb; font-size:${harmonyHeaderH}px; font-family:${ff};">potentials</text>`;
+        svg += `<text x="${potCenterX}" y="${potLevelY}" text-anchor="middle" style="fill:#eee; font-size:20px; font-family:${ff};">${potLevels}</text>`;
+        svg += `<text x="${potCenterX}" y="${potLevelY + harmonyRowH}" text-anchor="middle" style="fill:#eee; font-size:18px; font-family:${ff};">${potTotal} total</text>`;
     }
 
     svg += `</svg>`;
 
     await wasmPromise;
 
-    const resvg = new Resvg(svg, { fitTo: { mode: 'original' }, background: '#eee', font: { fontBuffers } });
+    const resvg = new Resvg(svg, { fitTo: { mode: 'original' }, background: '#111', font: { fontBuffers } });
     const image = resvg.render();
     const png = image.asPng();
     return new Response(png, {

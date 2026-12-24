@@ -3,6 +3,7 @@
 import Layout from '@/layouts/Layout.astro';
 import { CHARACTER_ID_URL, META_URL, PLAYER_HEAD_URL, PLAYER_INDEX_URL, playerDataUrl, playerIconUrl, seasonName } from '@/scripts/leaderboard';
 import { fetchJson, fetchJsonCached } from '@/scripts/fetchJson.js';
+import { createPlayerHonorRenderer, DORM_HONOR_TITLE_URL, HONOR_CHARACTER_URL, HONOR_LANG_URL, HONOR_LEVEL_URL, HONOR_URL, TITLE_DATA_URL, TITLE_LANG_URL } from '@/scripts/playerHonor.js';
 
 export const prerender = false;
 
@@ -14,7 +15,20 @@ const players = await fetchJsonCached(PLAYER_INDEX_URL, caches, origin);
 const player = players[id];
 if (!player) return Astro.redirect('/404');
 
-const [seasonData, meta, playerHeadData, characterIdData] = await Promise.all([fetchJson(playerDataUrl(id)), fetchJsonCached(META_URL, caches, origin), fetchJsonCached(PLAYER_HEAD_URL, caches, origin), fetchJsonCached(CHARACTER_ID_URL, caches, origin)]);
+const [seasonData, meta, playerHeadData, characterIdData, honorData, honorCharacterData, honorLevelData, dormHonorTitleData, titleData, honorLang, titleLang] = await Promise.all([
+    fetchJson(playerDataUrl(id)),
+    fetchJsonCached(META_URL, caches, origin),
+    fetchJsonCached(PLAYER_HEAD_URL, caches, origin),
+    fetchJsonCached(CHARACTER_ID_URL, caches, origin),
+    fetchJsonCached(HONOR_URL, caches, origin),
+    fetchJsonCached(HONOR_CHARACTER_URL, caches, origin),
+    fetchJsonCached(HONOR_LEVEL_URL, caches, origin),
+    fetchJsonCached(DORM_HONOR_TITLE_URL, caches, origin),
+    fetchJsonCached(TITLE_DATA_URL, caches, origin),
+    fetchJsonCached(HONOR_LANG_URL, caches, origin),
+    fetchJsonCached(TITLE_LANG_URL, caches, origin),
+]);
+const honorRenderer = createPlayerHonorRenderer({ honorData, honorCharacterData, honorLevelData, dormHonorTitleData, titleData, honorLang, titleLang });
 
 const seasons = Object.entries(seasonData);
 const iconUrl = playerIconUrl(player.icon, playerHeadData);
@@ -81,7 +95,13 @@ const embed = JSON.stringify({
 
                         <div class="col player" title={entry.Id}>
                             <img class="player-head" src={playerIconUrl(entry.HeadIcon, playerHeadData)} alt={entry.NickName} width="48" height="48" loading="lazy" decoding="async" />
-                            <div class="player-name">{entry.NickName}</div>
+                            <div class="player-info">
+                                <div class="player-names">
+                                    <div class="player-name">{entry.NickName}</div>
+                                    <Fragment set:html={honorRenderer.renderTitle(entry)} />
+                                </div>
+                                <Fragment set:html={honorRenderer.renderHonors(entry)} />
+                            </div>
                         </div>
 
                         <div class="col score">
@@ -109,7 +129,9 @@ const embed = JSON.stringify({
 <script>
     // @ts-nocheck
     import { fetchJson } from '@/scripts/fetchJson.js';
-    import { CHARACTER_POTENTIAL_URL, packTeamBuildCode } from '@/scripts/leaderboard.js';
+    import { CHARACTER_POTENTIAL_URL } from '@/scripts/leaderboard.js';
+    import { loadBuildPreviewData } from '@/scripts/buildPreview.js';
+    import { renderTeamCards } from '@/scripts/teamModal.js';
 
     const modalData = JSON.parse(document.getElementById('player-modal-data').textContent);
     const { seasons, meta, playerHeadData, characterIdData } = modalData;
@@ -127,10 +149,13 @@ const embed = JSON.stringify({
         return `https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
     }
 
-    function openModal(entry, season) {
+    let modalRequest = 0;
+
+    async function openModal(entry, season) {
         const floorData = meta[season]?.floor || {};
         const isBB = /^bb/.test(season);
         const playerHeadUrl = headIconUrl(entry.HeadIcon);
+        const request = ++modalRequest;
 
         const headingHtml = `
             <div class="modal-heading">
@@ -139,114 +164,25 @@ const embed = JSON.stringify({
             </div>
         `;
 
-        const teamsHtml = entry.Teams.sort((a, b) => a.LevelId - b.LevelId)
-            .map((t, i) => {
-                const levelName = floorData[t.LevelId]?.name;
-                let titleStr = `Team ${i + 1}: `;
-                if (levelName) titleStr += `${levelName} • `;
-                titleStr += (t.LevelScore || (t.Time ?? 0) / 1000).toLocaleString('en-US');
-                if (!isBB) titleStr += 's';
-                if (t.BuildScore) titleStr += ` • Record: ${t.RecordRank} (${t.BuildScore})`;
-
-                const charsHtml = t.Chars.map((c) => {
-                    const charName = characterIdData[c.Id];
-                    return `
-                        <a class="modal-char-card" href="/trekker/${c.Id}" title="${charName}">
-                            <div class="modal-char-image" style="background-image: url(https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.Id}01_XXL.webp);"></div>
-                            <div class="modal-char-label">${charName} • Lv${c.Level}</div>
-                        </a>
-                    `;
-                }).join('');
-
-                let discsHtml = '';
-                if (t.Discs) {
-                    const discsListHtml = t.Discs.map((d) => {
-                        const discIdStr = String(d);
-                        const discAssetId = discIdStr.length > 2 ? discIdStr.slice(2) : discIdStr;
-                        return `
-                            <a class="modal-disc" href="/disc/${d}" title="${d}">
-                                <img class="modal-disc-image" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${discAssetId}.webp" alt="${d}" width="48" height="48">
-                            </a>
-                        `;
-                    }).join('');
-                    discsHtml = `<div class="modal-discs"><div class="modal-discs-list">${discsListHtml}</div></div>`;
-                }
-
-                let notesHtml = '';
-                if (t.Notes) {
-                    const notesListHtml = t.Notes.map(
-                        (n) => `
-                        <div class="modal-note" title="${n.Tid}">
-                            <img class="modal-note-image" src="https://chino.is-a.dev/cdn-cgi/image/format=avif/https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${n.Tid}_S.webp" alt="${n.Tid}" width="36" height="36">
-                            <div class="modal-note-qty">x${n.Qty}</div>
-                        </div>
-                    `,
-                    ).join('');
-                    notesHtml = `<div class="modal-notes"><div class="modal-notes-list">${notesListHtml}</div></div>`;
-                }
-
-                let secHtml = '';
-                if (t.Discs) {
-                    const discPrefixes = t.Discs.slice(0, 3).map((d) => String(d).slice(2));
-                    const activeIds = t.ActiveSecondaryIds?.map(String) || [];
-                    const numEmojis = { '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣' };
-                    let gridItemsHtml = '';
-
-                    for (let r = 0; r < 2; r++) {
-                        for (let c = 0; c < 3; c++) {
-                            const prefix = discPrefixes[c];
-                            const matches = activeIds.filter((s) => s.startsWith(prefix));
-                            const matchedId = matches[r];
-
-                            if (matchedId) {
-                                const last = matchedId.slice(-1);
-                                gridItemsHtml += `<div class="modal-secondary-id" title="${prefix} harmony ${r + 1}">${numEmojis[last] || '✅'}</div>`;
-                            } else {
-                                gridItemsHtml += `<div class="modal-secondary-id" title="${prefix} harmony ${r + 1}">❌</div>`;
-                            }
-                        }
-                    }
-                    secHtml = `
-                        <div class="modal-active-secondaries">
-                            <div class="modal-active-secondaries-list">${gridItemsHtml}</div>
-                        </div>
-                    `;
-                }
-
-                const buildCode = packTeamBuildCode(t, charPotentialData);
-                const buildLinkHref = buildCode ? `/build/${buildCode}` : '#';
-                const buildLinkTarget = buildCode ? 'target="_blank"' : '';
-
-                return `
-                    <div class="modal-team">
-                        <div class="modal-team-header">
-                            <div class="modal-team-title">${titleStr}</div>
-                        </div>
-                        <div class="modal-team-row">
-                            <div class="modal-team-left">
-                                <div class="modal-chars-row">
-                                    <div class="modal-chars">${charsHtml}</div>
-                                    <div class="modal-build-wrap">
-                                        <a class="modal-build-link" href="${buildLinkHref}" ${buildLinkTarget}>Open build</a>
-                                    </div>
-                                </div>
-                                <div class="modal-discs-and-secondaries">
-                                    ${discsHtml}
-                                    ${secHtml}
-                                </div>
-                                ${notesHtml}
-                            </div>
-                        </div>
-                    </div>
-                `;
-            })
-            .join('');
-
-        modalContent.innerHTML = headingHtml + teamsHtml;
+        modalContent.innerHTML = `${headingHtml}<div class="modal-loading">Loading builds...</div>`;
         modal.hidden = false;
+
+        const buildData = await loadBuildPreviewData();
+        if (request !== modalRequest || modal.hidden) return;
+
+        const maxWidth = modalContent.clientWidth - 20;
+        const teamsHtml = renderTeamCards(entry.Teams, {
+            floorData,
+            isBB,
+            charPotentialData,
+            buildData,
+            maxWidth,
+        });
+        modalContent.innerHTML = headingHtml + teamsHtml;
     }
 
     function closeModal() {
+        modalRequest++;
         modal.hidden = true;
     }
 
@@ -346,6 +282,7 @@ const embed = JSON.stringify({
         }
 
         .player-head {
+            flex-shrink: 0;
             border-radius: 4px;
             background: var(--bg2);
             width: 48px;
@@ -359,7 +296,116 @@ const embed = JSON.stringify({
         }
 
         .player-name {
+            overflow: hidden;
             font-weight: 600;
+            line-height: 1.1;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .player-info {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            min-width: 0;
+        }
+
+        .player-names {
+            display: flex;
+            flex-direction: column;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        .player-title {
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 0.85rem;
+            line-height: 1.2;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .honor-titles {
+            position: relative;
+            width: 100%;
+            max-width: 280px;
+            aspect-ratio: 676 / 84;
+        }
+
+        .honor-title {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            container-type: inline-size;
+        }
+
+        .honor-title-1 {
+            left: 0;
+            width: 51.479%;
+        }
+
+        .honor-title-2 {
+            left: 50.296%;
+            width: 25.444%;
+        }
+
+        .honor-title-3 {
+            left: 74.556%;
+            width: 25.444%;
+        }
+
+        .honor-title .honor-bg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .honor-star {
+            position: absolute;
+            top: 1.31%;
+            height: 28.571%;
+        }
+
+        .honor-title.big .honor-star {
+            width: 7.471%;
+        }
+
+        .honor-title.small .honor-star {
+            width: 15.116%;
+        }
+
+        .honor-heart {
+            display: flex;
+            position: absolute;
+            right: 3.85%;
+            bottom: 5.5%;
+            align-items: center;
+        }
+
+        .honor-heart-icon {
+            width: 9.77cqw;
+        }
+
+        .honor-title.small .honor-heart-icon {
+            width: 19.77cqw;
+        }
+
+        .honor-level {
+            color: #fff;
+            font-weight: 700;
+            line-height: 1;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        .honor-title.big .honor-level {
+            font-size: 7.47cqw;
+        }
+
+        .honor-title.small .honor-level {
+            font-size: 15.116cqw;
         }
 
         .score {
@@ -376,7 +422,7 @@ const embed = JSON.stringify({
 
         .grid-row .col.player {
             margin: 0 auto;
-            width: 300px;
+            width: 100%;
         }
 
         .grid-row {
@@ -430,7 +476,7 @@ const embed = JSON.stringify({
         border-radius: 10px;
         background: var(--bg1a);
         padding: 1rem;
-        width: min(480px, 90%);
+        width: min(820px, 90%);
         max-height: 80vh;
         overflow: auto;
     }
@@ -463,68 +509,31 @@ const embed = JSON.stringify({
         gap: 0.5rem;
         margin-bottom: 0.25rem;
     }
-    .modal-chars-row {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.5rem;
-    }
-    .modal-discs-and-secondaries {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.5rem;
-        margin-top: 0.25rem;
-    }
     .modal-team-title {
-        margin-bottom: 0.25rem;
         font-weight: 600;
     }
-    .modal-chars {
+
+    .modal-build-preview {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
+        justify-content: center;
     }
-    .modal-char-card {
-        display: inline-block;
-        width: 100px;
-        color: inherit;
-        font-size: 0.8rem;
-    }
-    .modal-char-image {
-        border-radius: 8px;
-        background-position: top center;
-        background-size: cover;
-        width: 100px;
-        height: 100px;
-    }
-    .modal-char-label {
-        margin-top: 0.25rem;
-        font-size: 0.75rem;
-        text-align: center;
+
+    .modal-loading {
+        padding: 1rem 0;
+        color: var(--muted);
     }
 
     .modal-build-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
         border: 1px solid rgba(255, 255, 255, 0.03);
         border-radius: 6px;
         background: var(--bg2);
         padding: 0.35rem 0.6rem;
         color: inherit;
         font-weight: 600;
-    }
-
-    .modal-team-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        margin-top: 0.4rem;
-    }
-
-    .modal-build-wrap {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        align-self: center;
-        width: 120px;
+        white-space: nowrap;
     }
 
     .modal-player-head {
@@ -534,90 +543,6 @@ const embed = JSON.stringify({
         width: 48px;
         height: 48px;
         object-fit: cover;
-    }
-    .modal-discs,
-    .modal-notes,
-    .modal-active-secondaries {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        margin-top: 0.4rem;
-    }
-
-    .modal-discs-list {
-        display: grid;
-        grid-template-rows: repeat(2, 48px);
-        grid-template-columns: repeat(3, 48px);
-        justify-content: start;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .modal-notes-list {
-        display: grid;
-        grid-template-columns: repeat(5, auto);
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .modal-active-secondaries-list {
-        display: grid;
-        grid-template-rows: repeat(2, 48px);
-        grid-template-columns: repeat(3, 48px);
-        justify-content: start;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .modal-disc {
-        display: inline-block;
-        width: 48px;
-        height: 48px;
-        line-height: 0;
-    }
-
-    .modal-disc img,
-    .modal-disc-image {
-        display: block;
-        border-radius: 4px;
-        background: var(--bg2);
-        width: 48px;
-        height: 48px;
-        object-fit: cover;
-    }
-
-    .modal-note {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0.15rem 0.25rem;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .modal-note-image {
-        border-radius: 6px;
-        background: var(--bg2);
-        width: 36px;
-        height: 36px;
-        object-fit: cover;
-    }
-
-    .modal-note-qty {
-        color: var(--muted);
-        font-size: 0.85rem;
-    }
-
-    .modal-secondary-id {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        border-radius: 4px;
-        background: var(--bg2);
-        width: 48px;
-        height: 48px;
-        color: var(--muted);
-        font-size: 2rem;
     }
 
     .modal-team-list {

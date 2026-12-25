@@ -8,26 +8,49 @@ import Icon from '@/components/Icon.astro';
 import Stars from '@/components/Stars.astro';
 import ExternalIcon from '@/components/ExternalIcon.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { pickHitData, pickBuffData } from '@/scripts/trekkerHitData.js';
 
 export async function getStaticPaths() {
     const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
     const UNRELEASED_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/unreleased.json';
     const ITEM_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/item.json';
     const WORD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/word.json';
+    const COMBO_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/combo.json';
+    const HITDAMAGE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/HitDamage.json';
+    const BUFF_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/Buff.json';
+    const BUFF_VALUE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/BuffValue.json';
 
-    const [data, unreleased, itemData, word] = await Promise.all([fetchJson(DATA_URL), fetchJson(UNRELEASED_URL), fetchJson(ITEM_URL), fetchJson(WORD_URL)]);
+    const [data, unreleased, itemData, word, comboData, hitDamageData, buffTable, buffValueTable] = await Promise.all([
+        fetchJson(DATA_URL),
+        fetchJson(UNRELEASED_URL),
+        fetchJson(ITEM_URL),
+        fetchJson(WORD_URL),
+        fetchJson(COMBO_URL),
+        fetchJson(HITDAMAGE_URL),
+        fetchJson(BUFF_URL),
+        fetchJson(BUFF_VALUE_URL),
+    ]);
 
     const both = Object.assign({}, data, unreleased);
 
-    return Object.keys(both).map((id) => ({
-        params: { id },
-        props: { char: both[id], itemData, word },
-    }));
+    return Object.keys(both).map((id) => {
+        return {
+            params: { id },
+            props: {
+                char: both[id],
+                itemData,
+                word,
+                combo: comboData[id] || null,
+                hitData: pickHitData(both[id], comboData[id] || null, hitDamageData),
+                buffData: pickBuffData(both[id], comboData[id] || null, buffTable, buffValueTable),
+            },
+        };
+    });
 }
 
 const {
     params: { id },
-    props: { char, itemData, word },
+    props: { char, itemData, word, combo, hitData, buffData },
 } = Astro;
 const isUnreleased = /^\d+/.test(char.name);
 const classLine = [char.class, char.attackType].filter(Boolean).join(' ');
@@ -105,6 +128,1114 @@ function getPotentialBuffs(pot) {
     return merged;
 }
 
+const COMBO_EVENT_LABELS = {
+    Hit: 'Hit',
+    Shoot: 'Shoot',
+    AreaEffect: 'Area effect',
+    AddBuff: 'Buff',
+    FrozenTime: 'Time freeze',
+};
+
+const COMBO_HIT_FLAG_LABELS = {
+    stiff: 'Stagger',
+    knockBack: 'Knockback',
+    airBorne: 'Airborne',
+    damageFreezeFrame: 'Hitstop',
+    addBuffForTarget: 'Buffs target',
+};
+
+const COMBO_SHOOT_STYLE_LABELS = {
+    fromCenterToSide: 'center to sides',
+    randomDirection: 'random direction',
+    fromSideToCenter: 'sides to center',
+    fromRightToLeft: 'right to left',
+    fromLeftToRight: 'left to right',
+};
+
+const COMBO_BULLET_DIRECTION_LABELS = {
+    bulletToTarget: 'aims at target',
+    actorToBullet: 'fires from actor toward spawn point',
+};
+
+const COMBO_EVENT_TIPS = {
+    Hit: 'Damaging hitbox. A single time is instant; a range is an active window.',
+    Shoot: 'Fires projectile(s).',
+    AreaEffect: 'Spawns an area effect.',
+    AddBuff: 'Applies buff(s) to the actor.',
+    FrozenTime: 'Witch Time window.',
+};
+
+const COMBO_HIT_FLAG_TIPS = {
+    stiff: 'Interrupts enemy actions.',
+    knockBack: 'Pushes enemies back.',
+    airBorne: 'Launches enemies into the air.',
+    damageFreezeFrame: 'Brief freeze on hit.',
+    addBuffForTarget: 'Applies a buff to enemies hit.',
+};
+
+const COMBO_SHOOT_STYLE_TIPS = {
+    fromCenterToSide: 'Bullets spawn from the center outward.',
+    randomDirection: 'Each bullet picks a random angle within the fan and a random distance within the radius.',
+    fromSideToCenter: 'Bullets spawn from both sides inward.',
+    fromRightToLeft: 'Bullets spawn from right to left.',
+    fromLeftToRight: 'Bullets spawn from left to right.',
+};
+
+const COMBO_BULLET_DIRECTION_TIPS = {
+    bulletToTarget: 'Bullet flies toward the locked target.',
+    actorToBullet: 'Bullet flies from the actor toward its spawn point.',
+};
+
+function formatComboSeconds(value) {
+    return `${+value.toFixed(4)}s`;
+}
+
+function formatComboRange(start, end) {
+    if (start === end) return formatComboSeconds(start);
+    return `${+start.toFixed(4)}-${formatComboSeconds(end)}`;
+}
+
+function humanizeComboKey(key) {
+    return key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+}
+
+function comboPart(text, tip, hitId) {
+    return { text, tip, hitId };
+}
+
+function formatComboShape(event) {
+    if (event.shape === 'rectangle') {
+        const text = event.width === undefined || event.length === undefined
+            ? 'Rectangle'
+            : `Rectangle (width ${event.width}, length ${event.length})`;
+        return comboPart(text, 'Rectangular hitbox: width and length relative to the actor.');
+    }
+
+    if (event.shape === 'fan') {
+        if (event.radius === undefined || event.angle === undefined) return comboPart('Fan', 'Fan-shaped hitbox.');
+        const inner = event.innerRadius ? `, inner radius ${event.innerRadius}` : '';
+        return comboPart(`Fan (radius ${event.radius}${inner}, angle ${event.angle}°)`, 'Fan-shaped hitbox: radius and angle from the actor; inner radius excludes the center.');
+    }
+
+    if (event.shape === 'circle') {
+        const inner = event.innerRadius ? `, inner radius ${event.innerRadius}` : '';
+        const text = event.radius === undefined ? 'Circle' : `Circle (radius ${event.radius}${inner})`;
+        return comboPart(text, 'Circular hitbox: radius from the actor; inner radius excludes the center.');
+    }
+
+    return null;
+}
+
+function addComboCommonProperties(parts, event, loop) {
+    if (event.offset) parts.push(comboPart(`offset (${event.offset.join(', ')})`, 'Position relative to the actor.'));
+    if (event.offsetY !== undefined) parts.push(comboPart(`height ${event.offsetY}`, 'Height relative to the actor.'));
+    if (event.rotation !== undefined) parts.push(comboPart(`rotation ${event.rotation}°`, "Rotation relative to the actor's facing."));
+    if (event.end !== undefined && !event.followActor && event.lockHitBoxOnEnd === false) {
+        parts.push(event.offsetOnEnd
+            ? comboPart(`hitbox moves to (${event.offsetOnEnd.join(', ')})`, 'The hitbox is not locked in place; it moves to this offset over the active window.')
+            : comboPart('hitbox moves during active window', 'The hitbox is not locked in place and moves over the active window.'));
+    }
+    if (event.end !== undefined && event.damageDetectInterval !== undefined) {
+        parts.push(comboPart(`ticks every ${formatComboSeconds(event.damageDetectInterval)}`, 'Damage check interval while the hitbox is active.'));
+    }
+    if (event.damageImmuneDuration !== undefined) {
+        parts.push(event.damageImmuneDuration > 0
+            ? comboPart(`re-hit immunity ${formatComboSeconds(event.damageImmuneDuration)}`, 'Delay before the same hit can damage the same target again.')
+            : comboPart('re-hit immunity 0.5s (default)', 'Uses the game default per-target re-hit delay (0.5s).'));
+    }
+    if (event.followActor) parts.push(comboPart('hitbox follows actor', 'Hitbox moves with the actor.'));
+    if (loop && event.playOnceInLoop) parts.push(comboPart('once per loop', 'Triggers only on the first loop cycle.'));
+    if (event.areaWithActorScale === false) parts.push(comboPart('fixed size', 'Ignores actor model scale.'));
+    if (event.blockBullet) parts.push(comboPart('blocks bullets', 'Destroys enemy projectiles inside the hitbox.'));
+}
+
+function comboHitTypePart(event) {
+    if (event.hitDamageId === undefined) return null;
+    const info = hitData[`${event.hitDamageId}`];
+    if (!info) return null;
+    const kind = [info.damageTypeLabel, info.effectTypeLabel, info.elementLabel].filter(Boolean).join(', ');
+    return kind ? comboPart(kind, 'HitDamage type from the game data.') : null;
+}
+
+function formatComboEvent(event, loop, offset = 0) {
+    const eventStart = event.start + offset;
+    const eventEnd = event.end === undefined ? undefined : event.end + offset;
+    const time = eventEnd === undefined || eventEnd === eventStart
+        ? `at ${formatComboSeconds(eventStart)}`
+        : formatComboRange(eventStart, eventEnd);
+    const label = COMBO_EVENT_LABELS[event.type] || humanizeComboKey(event.type);
+    const parts = [comboPart(`${label} ${time}`, COMBO_EVENT_TIPS[event.type])];
+    const hitType = comboHitTypePart(event);
+
+    if (event.type === 'Hit') {
+        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (hitType) parts.push(hitType);
+        const shape = formatComboShape(event);
+        if (shape) parts.push(shape);
+        if (event.hitFlags?.length) {
+            const tip = event.hitFlags.map((flag) => COMBO_HIT_FLAG_TIPS[flag]).filter(Boolean).join(' ');
+            parts.push(comboPart(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '), tip || undefined));
+        }
+        addComboCommonProperties(parts, event, loop);
+    } else if (event.type === 'Shoot') {
+        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (hitType) parts.push(hitType);
+        if (event.bulletPrefab) parts.push(comboPart(`projectile ${event.bulletPrefab}`, 'Projectile prefab.'));
+        const shape = formatComboShape(event);
+        if (shape) parts.push(shape);
+        if (event.bulletCount !== undefined) parts.push(comboPart(`${event.bulletCount} ${event.bulletCount === 1 ? 'bullet' : 'bullets'}`));
+        if (event.range !== undefined) parts.push(comboPart(`range ${event.range}`, 'Firing distance.'));
+        if (event.scatterRadius !== undefined) parts.push(comboPart(`spread radius ${event.scatterRadius}`, 'Maximum random spread around the aim point.'));
+        if (event.scatterDirectionOffset !== undefined) parts.push(comboPart(`direction offset ${event.scatterDirectionOffset}°`, 'Rotates the firing angle.'));
+        if (event.shootInnerRadius !== undefined) parts.push(comboPart(`inner spawn radius ${event.shootInnerRadius}`, 'Inner edge of the spawn ring.'));
+        if (event.scatterFromDeviation) parts.push(comboPart('spread uses aim deviation', "Spread radius scales with the character's aim deviation."));
+        if (event.alignShoot) {
+            parts.push(comboPart(
+                event.alignShootDelay !== undefined
+                    ? `aligns shots across active window (+${formatComboSeconds(event.alignShootDelay)} delay)`
+                    : 'aligns shots across active window',
+                'Spreads shots across the active window.',
+            ));
+        }
+        if (event.reduceAmmoCount) parts.push(comboPart(`uses ${event.reduceAmmoCount} ammo`, 'Ammo consumed per shot.'));
+        if (event.bulletDirection) {
+            parts.push(comboPart(
+                COMBO_BULLET_DIRECTION_LABELS[event.bulletDirection] || humanizeComboKey(event.bulletDirection),
+                COMBO_BULLET_DIRECTION_TIPS[event.bulletDirection],
+            ));
+        }
+        if (event.multipleShootStyle) {
+            parts.push(comboPart(
+                `pattern ${COMBO_SHOOT_STYLE_LABELS[event.multipleShootStyle] || humanizeComboKey(event.multipleShootStyle)}`,
+                COMBO_SHOOT_STYLE_TIPS[event.multipleShootStyle] || 'Bullet spawn order.',
+            ));
+        }
+        addComboCommonProperties(parts, event, loop);
+    } else if (event.type === 'AreaEffect') {
+        if (event.areaEffectPrefab) parts.push(comboPart(`effect ${event.areaEffectPrefab}`, 'Area effect prefab.'));
+        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (hitType) parts.push(hitType);
+        const shape = formatComboShape(event);
+        if (shape) parts.push(shape);
+        if (event.hitFlags?.length) {
+            const tip = event.hitFlags.map((flag) => COMBO_HIT_FLAG_TIPS[flag]).filter(Boolean).join(' ');
+            parts.push(comboPart(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '), tip || undefined));
+        }
+        if (event.lockTarget === false) {
+            parts.push(comboPart('spawns relative to actor', 'Spawned at an offset from the actor instead of on the target.'));
+            if (event.distance !== undefined) parts.push(comboPart(`${event.distance} ahead`, 'Spawned ahead of the actor.'));
+            if (event.spawnOffset !== undefined) parts.push(comboPart(`side offset ${event.spawnOffset}`, 'Spawned sideways from the actor.'));
+        } else {
+            parts.push(comboPart('locks onto target', "Spawns at the target's position if one exists, otherwise relative to the actor."));
+        }
+        if (event.useOwnerDirection) parts.push(comboPart('uses actor facing', "Spawn rotation follows the actor's facing."));
+        if (event.rotationOffset !== undefined) parts.push(comboPart(`facing offset ${event.rotationOffset}°`, "Rotation offset from the actor's facing."));
+        addComboCommonProperties(parts, event, loop);
+    } else if (event.type === 'AddBuff') {
+        if (event.buffIds?.length) {
+            const buffs = event.buffIds.map((buffId) => {
+                const info = buffData[`${buffId}`];
+                if (!info) return `${buffId}`;
+                const meta = [];
+                if (info.duration !== undefined) meta.push(`${+info.duration.toFixed(4)}s`);
+                if (info.stacks !== undefined) meta.push(`${info.stacks} stacks`);
+                if (info.effectTypes?.length) meta.push(info.effectTypes.join('; '));
+                return meta.length ? `${buffId} (${meta.join(', ')})` : `${buffId}`;
+            });
+            parts.push(comboPart(`applies ${event.buffIds.length === 1 ? 'buff' : 'buffs'} ${buffs.join(', ')}`, 'Applies the listed buff ID(s) to the actor.'));
+        }
+    } else if (event.type === 'FrozenTime') {
+    } else {
+        for (const [key, value] of Object.entries(event)) {
+            if (['type', 'start', 'end'].includes(key)) continue;
+            parts.push(comboPart(`${humanizeComboKey(key)} ${typeof value === 'object' ? JSON.stringify(value) : value}`));
+        }
+    }
+
+    return parts;
+}
+
+const COMBO_TIMELINE_CLASSES = {
+    Hit: 'hit',
+    Shoot: 'shoot',
+    AreaEffect: 'area',
+    AddBuff: 'buff',
+    FrozenTime: 'freeze',
+};
+
+function buildComboTimeline(clips, clipActions) {
+    const total = clips.reduce((sum, clip) => sum + clip.duration, 0);
+    if (total <= 0) return null;
+
+    let offset = 0;
+    const clipItems = [];
+    const events = [];
+
+    for (let index = 0; index < clips.length; index++) {
+        const clip = clips[index];
+        const action = clipActions?.[index];
+        const start = offset;
+        offset += clip.duration;
+        clipItems.push({ clip, action, start, end: offset });
+
+        for (const event of clip.events || []) {
+            const hasWindow = event.end !== undefined && event.end > event.start;
+            const startTime = start + event.start;
+            const endTime = hasWindow ? start + event.end : startTime;
+            events.push({ event, clip, action, clipStart: start, start: startTime, end: endTime });
+        }
+    }
+
+    events.sort((a, b) => a.start - b.start || b.end - a.end);
+
+    const eventGroups = [];
+    const eventGroupsByKey = new Map();
+    for (const item of events) {
+        const key = `${item.start}|${item.end}`;
+        let group = eventGroupsByKey.get(key);
+        if (!group) {
+            group = { ...item, events: [] };
+            eventGroupsByKey.set(key, group);
+            eventGroups.push(group);
+        }
+        group.events.push(item);
+    }
+
+    return {
+        total,
+        clips: clipItems,
+        events: eventGroups,
+        eventStyle(item) {
+            if (item.end > item.start) {
+                return `left: ${item.start / total * 100}%; width: ${(item.end - item.start) / total * 100}%`;
+            }
+            return `left: min(${item.start / total * 100}%, calc(100% - 7px)); width: 7px`;
+        },
+    };
+}
+
+function uniqueComboClips(clips) {
+    const result = [];
+    for (const clip of clips) {
+        const signature = JSON.stringify(clip);
+        if (result.some((existing) => JSON.stringify(existing) === signature)) continue;
+        result.push(clip);
+    }
+    return result;
+}
+
+function buildComboActionTimelines(action) {
+    const timelines = [];
+
+    if (action.loop) {
+        if (action.clips.length < 3) return timelines;
+
+        if (action.clips.length > 3) {
+            const loopClips = uniqueComboClips(action.clips.slice(1, -1));
+            for (const loopClip of loopClips) {
+                const timeline = buildComboTimeline([action.clips[0], loopClip, action.clips[action.clips.length - 1]]);
+                if (!timeline) continue;
+                timelines.push({ timeline, label: comboClipDisplayLabel(loopClip) });
+            }
+            return timelines;
+        }
+
+        const timeline = buildComboTimeline(action.clips);
+        if (timeline) timelines.push({ timeline, label: '' });
+        return timelines;
+    }
+
+    const clips = uniqueComboClips(action.clips);
+    for (const clip of clips) {
+        const timeline = buildComboTimeline([clip]);
+        if (!timeline) continue;
+        timelines.push({ timeline, label: clips.length > 1 ? `random ${comboClipLabel(clip.name)}` : '' });
+    }
+
+    return timelines;
+}
+
+function comboActionLabel(action) {
+    if (action.tag) return action.tag;
+    const labels = action.clips.map((clip) => comboClipLabel(clip.name));
+    const first = labels[0];
+    const last = labels[labels.length - 1];
+    return first === last ? first : `${first} - ${last}`;
+}
+
+function comboActionSummary(timelines) {
+    if (!timelines.length) return '';
+    const totals = [...new Set(timelines.map(({ timeline }) => +timeline.total.toFixed(4)))];
+    const events = timelines.flatMap(({ timeline }) => timeline.events.flatMap((item) => item.events));
+    const hits = events.filter((entry) => entry.event.hitDamageId !== undefined).length;
+    const parts = [];
+    if (timelines.length === 1) {
+        parts.push(formatComboSeconds(timelines[0].timeline.total));
+    } else {
+        parts.push(totals.length === 1 ? formatComboSeconds(totals[0]) : totals.map(formatComboSeconds).join('/'));
+    }
+    if (events.length) parts.push(`${events.length} ${events.length === 1 ? 'event' : 'events'}`);
+    if (hits) parts.push(`${hits} ${hits === 1 ? 'hit' : 'hits'}`);
+    return parts.join(' • ');
+}
+
+function comboActionSearchText(actions, timelines) {
+    const parts = [comboChainLabel(actions)];
+    for (const action of actions) {
+        if (action.tag) parts.push(action.tag, comboActionLabel(action));
+        for (const clip of action.clips) parts.push(clip.name, comboClipLabel(clip.name));
+    }
+    for (const { timeline } of timelines) {
+        for (const item of timeline.events) {
+            for (const entry of item.events) {
+                const event = entry.event;
+                parts.push(event.type, COMBO_EVENT_LABELS[event.type] || event.type);
+                if (event.hitDamageId !== undefined) {
+                    parts.push(`${event.hitDamageId}`);
+                    const info = hitData[`${event.hitDamageId}`];
+                    if (info) {
+                        parts.push(info.damageTypeLabel, info.effectTypeLabel, info.elementLabel);
+                        for (const reference of info.references || []) parts.push(reference);
+                    }
+                }
+                if (event.bulletPrefab) parts.push(event.bulletPrefab);
+                if (event.areaEffectPrefab) parts.push(event.areaEffectPrefab);
+                for (const buffId of event.buffIds || []) {
+                    parts.push(`${buffId}`);
+                    const info = buffData[`${buffId}`];
+                    if (info?.effectTypes?.length) parts.push(...info.effectTypes);
+                }
+            }
+        }
+    }
+    return parts.filter((value) => value !== undefined && value !== null && value !== '').join(' ').toLowerCase();
+}
+
+function parseComboChainTag(tag) {
+    const clean = tag.replace(/^\d+_?/, '');
+    let stage = null;
+    let key = null;
+
+    if (/^A{1,3}$/.test(clean)) {
+        stage = clean.length;
+        key = 'a#';
+    } else {
+        const tokens = [];
+        for (const token of clean.split('_')) {
+            if (stage === null && /^\d+$/.test(token)) {
+                stage = +token;
+                tokens.push('#');
+                continue;
+            }
+            if (stage === null) {
+                const match = /^([A-Za-z]+?)(\d+)$/.exec(token);
+                if (match && !/^(?:P|T|H)$/i.test(match[1])) {
+                    stage = +match[2];
+                    tokens.push(`${match[1]}#`);
+                    continue;
+                }
+            }
+            tokens.push(token);
+        }
+        key = tokens.join('_').toLowerCase();
+    }
+
+    if (stage === null) return null;
+
+    const base = key.split('#')[0].replace(/_+$/, '');
+    if (!/^(?:atk|attack|.*attack|atk_shot|atk_jian|atk_qiang|a)$/.test(base)) return null;
+    return { key, stage };
+}
+
+function buildComboEntries(actions, covered) {
+    const chains = new Map();
+
+    for (let index = 0; index < actions.length; index++) {
+        const action = actions[index];
+        if (!action.tag || action.loop || covered.has(action)) continue;
+        const parsed = parseComboChainTag(action.tag);
+        if (!parsed) continue;
+        if (!chains.has(parsed.key)) chains.set(parsed.key, []);
+        chains.get(parsed.key).push({ action, stage: parsed.stage, index });
+    }
+
+    const chainByAction = new Map();
+    for (const items of chains.values()) {
+        items.sort((a, b) => a.stage - b.stage);
+        if (items.length < 2 || items.some((item, index) => item.stage !== index + 1)) continue;
+        const chain = items.map((item) => item.action);
+        for (const action of chain) chainByAction.set(action, chain);
+    }
+
+    const entries = [];
+    const emitted = new Set();
+    for (let index = 0; index < actions.length; index++) {
+        const action = actions[index];
+        const chain = chainByAction.get(action);
+        if (!chain) {
+            entries.push({ action });
+            continue;
+        }
+        if (emitted.has(chain)) continue;
+        emitted.add(chain);
+        entries.push({ chain });
+    }
+
+    return entries;
+}
+
+function comboChainLabel(actions) {
+    const labels = actions.map((action) => comboActionLabel(action));
+    const first = labels[0];
+    const last = labels[labels.length - 1];
+    return first === last ? first : `${first} - ${last}`;
+}
+
+function comboChainTimeline(actions) {
+    const clips = [];
+    const clipActions = [];
+    for (const action of actions) {
+        for (const clip of action.clips) {
+            clips.push(clip);
+            clipActions.push(action);
+        }
+    }
+    return buildComboTimeline(clips, clipActions);
+}
+
+function comboClipDisplayLabel(clip) {
+    const label = comboClipLabel(clip.name);
+    return /loop/i.test(label) ? `${label} (loop)` : label;
+}
+
+function comboActionContext(action, clip) {
+    const actionLabel = comboActionLabel(action);
+    const clipLabel = comboClipDisplayLabel(clip);
+    return actionLabel === clipLabel ? actionLabel : `${actionLabel}, ${clipLabel}`;
+}
+
+function comboTimelineEventHoverHtml(item, action, timeline, note = '') {
+    const sourceAction = item.action || action;
+    const parts = formatComboEvent(item.event, sourceAction.loop, item.clipStart);
+    const lines = [`<b>${escapeComboHtml(parts[0].text)}</b>`];
+    const details = parts.slice(1).map((part) => part.text);
+    if (details.length) lines.push(`<div>${escapeComboHtml(details.join(', '))}</div>`);
+    if (item.events.length > 1) lines.push(`<div>${item.events.length} overlapping events at this timing</div>`);
+    if (timeline.clips.length > 1) {
+        lines.push(`<div class="small">${escapeComboHtml(comboActionContext(sourceAction, item.clip))}</div>`);
+    }
+    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
+    return lines.join('');
+}
+
+function comboTimelineEventDetailHtml(item, action, note = '') {
+    const lines = [];
+    const previewItems = [];
+    if (item.events.length > 1) lines.push(`<div>${item.events.length} overlapping events at this timing</div>`);
+    for (const entry of item.events) {
+        const sourceAction = entry.action || action;
+        const parts = formatComboEvent(entry.event, sourceAction.loop, entry.clipStart);
+        lines.push(`<b>${escapeComboHtml(parts[0].text)}</b>`);
+        lines.push(`<div class="small">${escapeComboHtml(comboActionContext(sourceAction, entry.clip))}</div>`);
+        const details = parts.slice(1).map((part) => part.text);
+        if (details.length) lines.push(`<div>${escapeComboHtml(details.join(', '))}</div>`);
+        const extra = comboEventExtraHtml(entry.event);
+        if (extra) lines.push(extra);
+        if (['Hit', 'Shoot', 'AreaEffect'].includes(entry.event.type)) {
+            previewItems.push({ event: entry.event, action: sourceAction });
+        }
+    }
+    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
+    const preview = comboPreviewHtml(previewItems);
+    if (preview) return `<div class="combo-modal-layout"><div class="combo-modal-preview">${preview}</div><div class="combo-modal-text">${lines.join('')}</div></div>`;
+    return lines.join('');
+}
+
+function comboHitAttr(item) {
+    const ids = [];
+    for (const entry of item.events) {
+        if (entry.event.hitDamageId !== undefined && !ids.includes(entry.event.hitDamageId)) ids.push(entry.event.hitDamageId);
+    }
+    return ids.length ? ` data-hit-id="${ids.join(' ')}"` : '';
+}
+
+function comboClipTimeLine(item) {
+    return `${formatComboRange(item.start, item.end)} (${formatComboSeconds(item.clip.duration)})`;
+}
+
+function comboTimelineClipHoverHtml(item, action, note = '') {
+    const lines = [`<b>${escapeComboHtml(comboClipDisplayLabel(item.clip))}</b>`];
+    lines.push(`<div class="small">${escapeComboHtml(comboClipTimeLine(item))}</div>`);
+    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
+    return lines.join('');
+}
+
+function comboTimelineHtml(timeline, action, label = '', note = '') {
+    const clips = timeline.clips.map((item) => {
+        const width = item.clip.duration / timeline.total * 100;
+        return `<div class="combo-timeline-clip tooltip" style="width: ${width}%"><div class="tooltip-text">${comboTimelineClipHoverHtml(item, action, note)}</div></div>`;
+    }).join('');
+    const events = timeline.events.map((item) => {
+        const kind = COMBO_TIMELINE_CLASSES[item.event.type] || 'other';
+        const style = timeline.eventStyle(item);
+        return `<div class="combo-timeline-event ${kind} tooltip detail-tooltip"${comboHitAttr(item)} style="${style}"><div class="tooltip-text">${comboTimelineEventHoverHtml(item, action, timeline, note)}</div><div class="tooltip-details" hidden>${comboTimelineEventDetailHtml(item, action, note)}</div></div>`;
+    }).join('');
+    const total = formatComboSeconds(timeline.total);
+
+    return `<div class="combo-timeline"><div class="combo-timeline-header small"><span>0s</span><span class="combo-timeline-label">${escapeComboHtml(label)}</span><span>${total}</span></div><div class="combo-timeline-track">${clips}${events}</div></div>`;
+}
+
+
+
+function comboGroupMeta(group) {
+    const chains = group.chains.map((chain) => {
+        const actions = chain.actions.map((index) => group.actions[index]);
+        return { actions, start: actions[0], potentials: chain.potentials };
+    });
+    const chainActions = new Set();
+    for (const chain of chains) {
+        for (const action of chain.actions) chainActions.add(action);
+    }
+    const poolActions = new Set();
+    const poolPotentials = new Map();
+    for (const pool of group.pools) {
+        for (const index of pool.actions) {
+            const action = group.actions[index];
+            poolActions.add(action);
+            if (!poolPotentials.has(action)) poolPotentials.set(action, new Set());
+            const nums = poolPotentials.get(action);
+            for (const num of pool.actionPotentials[index]) nums.add(num);
+        }
+    }
+    return { chains, chainActions, poolActions, poolPotentials };
+}
+
+function comboActionMetaPotentials(action, meta) {
+    if (meta.poolPotentials.has(action)) return [...meta.poolPotentials.get(action)].sort((a, b) => a - b);
+    return actionPotentialNums(action);
+}
+
+function comboActionIsPotentialOnly(action, meta) {
+    if (meta.poolPotentials.has(action)) return meta.poolPotentials.get(action).size > 0;
+    return actionIsPotentialOnly(action);
+}
+
+function comboGroupEntries(group, meta, includeChain, includeAction) {
+    const entries = [];
+    for (const chain of meta.chains) {
+        if (!includeChain(chain)) continue;
+        entries.push({ start: chain.start, chain: chain.actions, potentials: chain.potentials });
+    }
+    const order = new Map(group.actions.map((action, index) => [action, index]));
+    const standalone = group.actions.filter((action) => !meta.chainActions.has(action) && includeAction(action));
+    for (const entry of buildComboEntries(standalone, meta.poolActions)) {
+        if (entry.chain) {
+            const potentials = [...new Set(entry.chain.flatMap((action) => comboActionMetaPotentials(action, meta)))].sort((a, b) => a - b);
+            entries.push({ start: order.get(entry.chain[0]), chain: entry.chain, potentials });
+        } else {
+            entries.push({ start: order.get(entry.action), action: entry.action, potentials: comboActionMetaPotentials(entry.action, meta) });
+        }
+    }
+    entries.sort((a, b) => a.start - b.start);
+    return entries;
+}
+
+function comboTimelineGroupHtml(bars) {
+    if (!bars.length) return '';
+    const renderBar = ({ timeline, action, label }) => `<div class="combo-action-timeline">${comboTimelineHtml(timeline, action, label)}</div>`;
+    if (bars.length === 1) return renderBar(bars[0]);
+    return `<div class="combo-timeline-group">${bars.map(renderBar).join('')}</div>`;
+}
+
+function comboEntryBars(entry) {
+    if (entry.chain) {
+        const timeline = comboChainTimeline(entry.chain);
+        return timeline ? [{ timeline, action: entry.chain[0], label: comboChainLabel(entry.chain) }] : [];
+    }
+    const action = entry.action;
+    const timelines = buildComboActionTimelines(action);
+    const baseLabel = comboActionLabel(action);
+    return timelines.map(({ timeline, label }) => ({ timeline, action, label: label ? `${baseLabel} - ${label}` : baseLabel }));
+}
+
+function comboEntriesHtml(entries) {
+    return comboTimelineGroupHtml(entries.flatMap(comboEntryBars));
+}
+
+function comboEntrySearchText(entry) {
+    if (entry.chain) {
+        const timeline = comboChainTimeline(entry.chain);
+        return timeline ? comboActionSearchText(entry.chain, [{ timeline, label: '' }]) : '';
+    }
+    const timelines = buildComboActionTimelines(entry.action);
+    return timelines.length ? comboActionSearchText([entry.action], timelines) : '';
+}
+
+function comboEntriesSearchText(entries) {
+    return entries.map(comboEntrySearchText).filter(Boolean).join(' ');
+}
+
+function comboOtherEntryHtml(entry) {
+    const bars = comboEntryBars(entry);
+    if (!bars.length) return '';
+    return `<div class="combo-action"><div class="indent">${comboTimelineGroupHtml(bars)}</div></div>`;
+}
+
+function comboEntrySignature(entry) {
+    return comboTimelineGroupHtml(comboEntryBars(entry));
+}
+
+function comboChainSkill(actions, skillHitIdSets) {
+    for (const action of actions) {
+        const key = comboActionSkill(action, skillHitIdSets);
+        if (key) return key;
+    }
+    for (const action of actions) {
+        if (action.tag) continue;
+        const clipText = action.clips.map((clip) => clip.name).join(' ').toLowerCase();
+        if (/(?:^|_)(?:attack|atk)(?:_|$|\d)/.test(clipText)) return 'normalAtk';
+    }
+    return null;
+}
+
+function comboClipLabel(name) {
+    return name.replace(/^(?:ComboClip|Combo|Clip)_(?:Char_)?\d+_/, '');
+}
+
+function escapeComboHtml(value) {
+    return `${value}`.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function comboHitDetailsHtml(hitDamageId) {
+    const data = hitData[`${hitDamageId}`];
+    if (!data) return '';
+
+    const rows = [];
+    const typeParts = [data.damageTypeLabel, data.effectTypeLabel, data.elementLabel].filter(Boolean);
+    if (typeParts.length) rows.push(`Hit type: ${typeParts.join(', ')}`);
+    if (data.damageTypes?.length) rows.push(`Damage: ${data.damageTypes.join('; ')}`);
+    if (data.damageTags?.length) rows.push(`Damage tags: ${data.damageTags.join(', ')}`);
+    if (data.energy !== undefined) rows.push(`Energy charge: ${data.energy}e`);
+    if (data.immunity !== undefined) rows.push(`Re-hit immunity: ${data.immunity}s`);
+    if (data.singleTarget) rows.push('Single target only');
+    if (data.perkId !== undefined) rows.push(`Perk ID: ${data.perkId}`);
+    if (data.references?.length) rows.push(`Used by: ${data.references.join('; ')}`);
+    if (data.notes?.length) rows.push(`Note: ${data.notes.join('; ')}`);
+    if (!rows.length && !data.hitSources?.length) rows.push('No HitDamage table entry');
+
+    const sourcesHtml = data.hitSources?.length
+        ? `<div class="combo-hit-sources"><div>${data.hitSources.map((source) => escapeComboHtml(source)).join('<br />')}</div></div>`
+        : '';
+    const hitId = escapeComboHtml(hitDamageId);
+    return `<div class="combo-hit-details"><b>Hit ${hitId}</b>${rows.map((row) => `<div>${escapeComboHtml(row)}</div>`).join('')}${sourcesHtml}</div>`;
+}
+
+function comboBuffDetailsHtml(buffIds) {
+    if (!buffIds?.length) return '';
+    const items = [];
+
+    for (const buffId of buffIds) {
+        const info = buffData[`${buffId}`];
+        if (!info) continue;
+        const meta = [];
+        if (info.duration !== undefined) meta.push(`${+info.duration.toFixed(4)}s`);
+        if (info.stacks !== undefined) meta.push(`${info.stacks} stacks`);
+        if (info.notRemoved) meta.push('not removed');
+        if (!info.icon) meta.push('no icon');
+        if (info.effectTypes?.length) meta.push(info.effectTypes.join('; '));
+        const iconHtml = info.icon
+            ? `<img loading="lazy" decoding="async" src="${BUFF_ICON_URL}/${encodeURIComponent(info.icon)}.webp" alt="Buff ${buffId}" title="${escapeComboHtml(info.icon)}" width="26" height="36" />`
+            : '';
+        items.push(`<div class="combo-buff">${iconHtml}<div><b>Buff ${buffId}</b>${meta.length ? `<div class="small">${escapeComboHtml(meta.join(' • '))}</div>` : ''}</div></div>`);
+    }
+
+    return items.length ? `<div class="combo-buffs">${items.join('')}</div>` : '';
+}
+
+function parseHitSourceShape(source) {
+    const rectangle = /Rectangle \(([\d.]+)\s*[x×]\s*([\d.]+)\)/.exec(source);
+    if (rectangle) return { kind: 'rectangle', width: +rectangle[1], length: +rectangle[2] };
+    const fan = /Fan \(radius ([\d.]+)(?:, inner radius ([\d.]+))?, ([\d.]+)°\)/.exec(source);
+    if (fan) return { kind: 'fan', radius: +fan[1], innerRadius: fan[2] ? +fan[2] : 0, angle: +fan[3] };
+    const circle = /Circle \(radius ([\d.]+)(?:, inner radius ([\d.]+))?\)/.exec(source);
+    if (circle) return { kind: 'circle', radius: +circle[1], innerRadius: circle[2] ? +circle[2] : 0 };
+    return null;
+}
+
+function comboUniqueShape(shapes) {
+    const unique = new Map();
+    for (const shape of shapes) unique.set(JSON.stringify(shape), shape);
+    return unique.size === 1 ? [...unique.values()][0] : null;
+}
+
+function comboHitSourceShape(hitDamageId) {
+    const info = hitData[`${hitDamageId}`];
+    if (!info?.hitSources?.length) return null;
+    const shapes = info.hitSources.map(parseHitSourceShape).filter(Boolean);
+    return comboUniqueShape(shapes);
+}
+
+function comboActionHitSourceShape(event, action) {
+    const raw = [event.areaEffectPrefab, action?.tag, ...(action?.clips || []).map((clip) => clip.name)].filter(Boolean).join(' ');
+    const reference = /ultra|ultimate/i.test(raw)
+        ? 'Ultimate'
+        : /support|(?:^|[_\s])sup(?:[_A-Z]|$)/i.test(raw)
+            ? 'Support skill'
+            : /normal|attack|(?:^|[_\s])atk(?:[_A-Z]|$)/i.test(raw)
+                ? 'Normal attack'
+                : /skill|main|b1|b2/i.test(raw)
+                    ? 'Skill'
+                    : null;
+    if (!reference) return null;
+    const shapes = [];
+    for (const info of Object.values(hitData)) {
+        if (!info.references?.includes(reference)) continue;
+        for (const source of info.hitSources || []) {
+            const shape = parseHitSourceShape(source);
+            if (shape) shapes.push(shape);
+        }
+    }
+    return comboUniqueShape(shapes);
+}
+
+function comboPreviewShape(event, action) {
+    if (event.shape === 'rectangle') {
+        if (event.width === undefined || event.length === undefined) return null;
+        return { kind: 'rectangle', width: event.width, length: event.length };
+    }
+    if (event.shape === 'fan') {
+        if (event.radius === undefined || event.angle === undefined) return null;
+        return { kind: 'fan', radius: event.radius, innerRadius: event.innerRadius ?? 0, angle: event.angle };
+    }
+    if (event.shape === 'circle') {
+        if (event.radius === undefined) return null;
+        return { kind: 'circle', radius: event.radius, innerRadius: event.innerRadius ?? 0 };
+    }
+    if (event.hitDamageId !== undefined) {
+        const shape = comboHitSourceShape(event.hitDamageId);
+        if (shape) return shape;
+    }
+    if (event.type === 'AreaEffect') return comboActionHitSourceShape(event, action);
+    return null;
+}
+
+function comboPreviewGeometry(event, action) {
+    if (!['Hit', 'Shoot', 'AreaEffect'].includes(event.type)) return null;
+    const shape = comboPreviewShape(event, action);
+    const hasRange = event.type === 'Shoot' && event.range > 0;
+    const fallbackArea = event.type === 'AreaEffect' && !shape;
+    if (!shape && !hasRange && !fallbackArea) return null;
+
+    const rotation = (event.rotation ?? event.rotationOffset ?? 0) * Math.PI / 180;
+    const heading = [-Math.sin(rotation), Math.cos(rotation)];
+    const targetBase = event.type === 'AreaEffect' && event.lockTarget !== false ? [0, 4] : null;
+    let baseX = 0;
+    let baseY = 0;
+    if (event.type === 'AreaEffect') {
+        if (targetBase) {
+            baseX = targetBase[0];
+            baseY = targetBase[1];
+        } else {
+            baseX = event.spawnOffset ?? 0;
+            baseY = event.distance ?? 0;
+        }
+    }
+    const offset = event.offset ?? [0, 0];
+    const center = [baseX + offset[0], baseY + offset[1]];
+
+    let shapePoints = null;
+    if (shape?.kind === 'rectangle') {
+        const cos = Math.cos(rotation);
+        const sin = Math.sin(rotation);
+        shapePoints = [[-shape.width / 2, -shape.length / 2], [shape.width / 2, -shape.length / 2], [shape.width / 2, shape.length / 2], [-shape.width / 2, shape.length / 2]].map(([x, y]) => [center[0] + x * cos - y * sin, center[1] + x * sin + y * cos]);
+    } else if (shape?.kind === 'fan') {
+        const half = shape.angle / 2 * Math.PI / 180;
+        const steps = 24;
+        const outer = [];
+        for (let index = 0; index <= steps; index++) {
+            const angle = rotation - half + shape.angle * Math.PI / 180 * index / steps;
+            outer.push([center[0] - Math.sin(angle) * shape.radius, center[1] + Math.cos(angle) * shape.radius]);
+        }
+        if (shape.innerRadius > 0) {
+            const inner = [];
+            for (let index = steps; index >= 0; index--) {
+                const angle = rotation - half + shape.angle * Math.PI / 180 * index / steps;
+                inner.push([center[0] - Math.sin(angle) * shape.innerRadius, center[1] + Math.cos(angle) * shape.innerRadius]);
+            }
+            shapePoints = [...outer, ...inner];
+        } else {
+            shapePoints = [center, ...outer];
+        }
+    }
+
+    const rangeEnd = hasRange ? [heading[0] * event.range, heading[1] * event.range] : null;
+    const kind = event.type === 'Hit' ? 'hit' : event.type === 'Shoot' ? 'shoot' : 'area';
+    return { event, shape, hasRange, fallbackArea, targetBase, center, shapePoints, rangeEnd, kind };
+}
+
+function comboPreviewKey(geometry) {
+    return JSON.stringify({
+        kind: geometry.kind,
+        shape: geometry.shape,
+        fallbackArea: geometry.fallbackArea,
+        targetBase: geometry.targetBase,
+        center: geometry.center,
+        shapePoints: geometry.shapePoints,
+        rangeEnd: geometry.rangeEnd,
+        scatterRadius: geometry.event.scatterRadius,
+        shootInnerRadius: geometry.event.shootInnerRadius,
+    });
+}
+
+function comboPreviewHtml(items) {
+    const geometries = [];
+    const seen = new Set();
+    for (const item of items) {
+        const geometry = comboPreviewGeometry(item.event, item.action);
+        if (!geometry) continue;
+        const key = comboPreviewKey(geometry);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        geometries.push(geometry);
+    }
+    if (!geometries.length) return '';
+
+    const size = 360;
+    const scale = 20;
+    const half = size / 2;
+    const map = ([x, y]) => [half + x * scale, half - y * scale];
+    const fmt = (value) => +value.toFixed(2);
+    const pathFromPoints = (points) => `M ${points.map((point) => {
+        const [x, y] = map(point);
+        return `${fmt(x)} ${fmt(y)}`;
+    }).join(' L ')} Z`;
+    const [actorX, actorY] = map([0, 0]);
+
+    const aimSvg = geometries.map(({ event, fallbackArea, center, rangeEnd }) => {
+        if (rangeEnd) {
+            const [x, y] = map(rangeEnd);
+            return `<line class="combo-preview-range" x1="${fmt(actorX)}" y1="${fmt(actorY)}" x2="${fmt(x)}" y2="${fmt(y)}" />${event.scatterRadius > 0 ? `<circle class="combo-preview-scatter" cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(event.scatterRadius * scale)}" />` : ''}`;
+        }
+        if (fallbackArea && (center[0] !== 0 || center[1] !== 0)) {
+            const [x, y] = map(center);
+            return `<line class="combo-preview-range" x1="${fmt(actorX)}" y1="${fmt(actorY)}" x2="${fmt(x)}" y2="${fmt(y)}" />`;
+        }
+        return '';
+    }).join('');
+
+    const shapesSvg = geometries.map(({ shape, fallbackArea, center, shapePoints, kind }) => {
+        let shapeSvg = '';
+        if (shape) {
+            const [cx, cy] = map(center);
+            if (shape.kind === 'rectangle' || shape.kind === 'fan') {
+                shapeSvg = `<path d="${pathFromPoints(shapePoints)}" />`;
+            } else {
+                const radius = shape.radius * scale;
+                const inner = shape.innerRadius * scale;
+                if (inner > 0) {
+                    const outerPath = `M ${fmt(cx + radius)} ${fmt(cy)} A ${fmt(radius)} ${fmt(radius)} 0 1 0 ${fmt(cx - radius)} ${fmt(cy)} A ${fmt(radius)} ${fmt(radius)} 0 1 0 ${fmt(cx + radius)} ${fmt(cy)} Z`;
+                    const innerPath = `M ${fmt(cx + inner)} ${fmt(cy)} A ${fmt(inner)} ${fmt(inner)} 0 1 0 ${fmt(cx - inner)} ${fmt(cy)} A ${fmt(inner)} ${fmt(inner)} 0 1 0 ${fmt(cx + inner)} ${fmt(cy)} Z`;
+                    shapeSvg = `<path fill-rule="evenodd" d="${outerPath} ${innerPath}" />`;
+                } else {
+                    shapeSvg = `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(radius)}" />`;
+                }
+            }
+        }
+        if (fallbackArea) {
+            const [cx, cy] = map(center);
+            shapeSvg = `<circle class="combo-preview-area-marker" cx="${fmt(cx)}" cy="${fmt(cy)}" r="14" />`;
+        }
+        return `<g class="combo-preview-shape ${kind}">${shapeSvg}</g>`;
+    }).join('');
+
+    const targetPoints = [...new Set(geometries.filter((geometry) => geometry.targetBase).map((geometry) => map(geometry.targetBase)))];
+    const targetSvg = targetPoints.map(([x, y]) => `<path class="combo-preview-target" d="M ${fmt(x)} ${fmt(y - 5)} L ${fmt(x + 5)} ${fmt(y)} L ${fmt(x)} ${fmt(y + 5)} L ${fmt(x - 5)} ${fmt(y)} Z" />`).join('');
+
+    return `<div class="combo-preview-wrap"><svg class="combo-preview" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${aimSvg}${shapesSvg}${targetSvg}<path class="combo-preview-actor" d="M ${fmt(actorX)} ${fmt(actorY - 7)} L ${fmt(actorX - 3.5)} ${fmt(actorY)} L ${fmt(actorX + 3.5)} ${fmt(actorY)} Z" /></svg></div>`;
+}
+
+function comboEventExtraHtml(event) {
+    const blocks = [];
+    if (event.hitDamageId !== undefined) {
+        const hitHtml = comboHitDetailsHtml(event.hitDamageId);
+        if (hitHtml) blocks.push(hitHtml);
+    }
+    if (event.type === 'AddBuff') {
+        const buffHtml = comboBuffDetailsHtml(event.buffIds);
+        if (buffHtml) blocks.push(buffHtml);
+    }
+    return blocks.join('');
+}
+
+const SKILL_KEYS = ['normalAtk', 'skill', 'supportSkill', 'ultimate'];
+
+function skillHitIds(skill) {
+    const ids = new Set();
+    if (!skill) return ids;
+
+    for (const tooltip of [...(skill.paramsTooltips || []), ...(skill.hiddenParamsTooltips || [])]) {
+        if (tooltip.hitDamageId !== undefined) ids.add(+tooltip.hitDamageId);
+    }
+
+    return ids;
+}
+
+const CHARACTER_POTENTIALS = [
+    ...(char.potential.mainCore || []),
+    ...(char.potential.mainNormal || []),
+    ...(char.potential.common || []),
+    ...(char.potential.supportCore || []),
+    ...(char.potential.supportNormal || []),
+];
+const POTENTIAL_HIT_IDS = new Map();
+
+for (const pot of CHARACTER_POTENTIALS) {
+    const num = pot.id % 100;
+    for (const tooltip of [...(pot.paramsTooltips || []), ...(pot.hiddenParamsTooltips || [])]) {
+        if (tooltip.hitDamageId === undefined) continue;
+        const hitId = +tooltip.hitDamageId;
+        if (!POTENTIAL_HIT_IDS.has(hitId)) POTENTIAL_HIT_IDS.set(hitId, new Set());
+        POTENTIAL_HIT_IDS.get(hitId).add(num);
+    }
+}
+
+function actionHitIds(action) {
+    const ids = new Set();
+    for (const clip of action.clips) {
+        for (const event of clip.events || []) {
+            if (event.hitDamageId !== undefined) ids.add(+event.hitDamageId);
+        }
+    }
+    return ids;
+}
+
+function actionHasExplicitPotential(action) {
+    return /P\d+(?:(?:&|P)\d+)*/i.test(action.tag || '');
+}
+
+function actionPotentialNums(action) {
+    const nums = new Set();
+    if (actionHasExplicitPotential(action)) {
+        for (const match of action.tag.matchAll(/P\d+(?:(?:&|P)\d+)*/gi)) {
+            for (const num of match[0].matchAll(/\d+/g)) nums.add(+num[0]);
+        }
+    } else {
+        for (const hitId of actionHitIds(action)) {
+            for (const num of POTENTIAL_HIT_IDS.get(hitId) || []) nums.add(num);
+        }
+    }
+    return [...nums].sort((a, b) => a - b);
+}
+
+function actionIsPotentialOnly(action) {
+    if (actionHasExplicitPotential(action)) return true;
+    if (!actionPotentialNums(action).length) return false;
+    const baseHits = new Set(SKILL_KEYS.flatMap((key) => [...skillHitIds(char[key])]));
+    return [...actionHitIds(action)].some((hitId) => !baseHits.has(hitId));
+}
+
+function comboActionSkill(action, skillHitIdSets) {
+    const hitIds = new Set();
+    for (const clip of action.clips) {
+        for (const event of clip.events || []) {
+            if (event.hitDamageId !== undefined) hitIds.add(+event.hitDamageId);
+        }
+    }
+
+    if (hitIds.size) {
+        const matches = SKILL_KEYS.filter((key) => [...hitIds].some((hitId) => skillHitIdSets[key].has(hitId)));
+        if (matches.length === 1) return matches[0];
+    }
+
+    if (!action.tag) return null;
+
+    const tag = action.tag.toLowerCase().replace(/^\d+_/, '');
+    if (/^ultra/.test(tag)) return 'ultimate';
+    if (/^(support|skill_sup|sup|b2|skill2|skill_b2)/.test(tag)) return 'supportSkill';
+    if (/^(b1|skill1|skill_b1|skill_main|skill_mian|main_skill|mian_skill|main|skill)/.test(tag)) return 'skill';
+    if (/^(atk|attack|normal|melee|shoot|paoattack|yinattack|a\d|a$|aa|aaa$|f$|ff$)/.test(tag)) return 'normalAtk';
+    if (/ultra/.test(tag)) return 'ultimate';
+    if (/support|skill_sup/.test(tag)) return 'supportSkill';
+    return null;
+}
+
+const skillTimelineHtml = Object.fromEntries(SKILL_KEYS.map((key) => { return [key, { html: '', search: '' }]; }));
+const potentialTimelineHtml = new Map();
+let otherComboEntriesHtml = '';
+let extraComboGroups = [];
+const renderedComboEntrySignatures = new Set();
+
+if (combo) {
+    const mainGroup = combo.groups.find((group) => group.name === `ComboGroup_Char_${id}`);
+    if (mainGroup) {
+        const meta = comboGroupMeta(mainGroup);
+        const skillHitIdSets = Object.fromEntries(SKILL_KEYS.map((key) => { return [key, skillHitIds(char[key])]; }));
+        const renderedEntryKeys = new Set();
+        const entryKey = (entry) => {
+            const ids = entry.chain
+                ? entry.chain.map((action) => mainGroup.actions.indexOf(action))
+                : [mainGroup.actions.indexOf(entry.action)];
+            return `${entry.chain ? 'c' : 'a'}:${ids.join(',')}`;
+        };
+
+        for (const key of SKILL_KEYS) {
+            const entries = comboGroupEntries(
+                mainGroup,
+                meta,
+                (chain) => !chain.potentials.length && comboChainSkill(chain.actions, skillHitIdSets) === key,
+                (action) => !comboActionIsPotentialOnly(action, meta) && comboActionSkill(action, skillHitIdSets) === key,
+            );
+            for (const entry of entries) {
+                renderedEntryKeys.add(entryKey(entry));
+                renderedComboEntrySignatures.add(comboEntrySignature(entry));
+            }
+            skillTimelineHtml[key] = { html: comboEntriesHtml(entries), search: comboEntriesSearchText(entries) };
+        }
+
+        for (const pot of CHARACTER_POTENTIALS) {
+            const num = pot.id % 100;
+            const entries = comboGroupEntries(
+                mainGroup,
+                meta,
+                (chain) => chain.potentials.includes(num),
+                (action) => comboActionMetaPotentials(action, meta).includes(num),
+            ).filter((entry) => !renderedEntryKeys.has(entryKey(entry)));
+            if (!entries.length) continue;
+            const html = comboEntriesHtml(entries);
+            if (!html) continue;
+            for (const entry of entries) {
+                renderedEntryKeys.add(entryKey(entry));
+                renderedComboEntrySignatures.add(comboEntrySignature(entry));
+            }
+            potentialTimelineHtml.set(pot.id, { html, search: comboEntriesSearchText(entries) });
+        }
+
+        const allMainEntries = comboGroupEntries(mainGroup, meta, () => true, () => true);
+        const leftoverEntries = allMainEntries.filter((entry) => !renderedEntryKeys.has(entryKey(entry)));
+        const otherItems = leftoverEntries.map((entry) => ({ entry, html: comboOtherEntryHtml(entry) })).filter((item) => item.html);
+        for (const item of otherItems) renderedComboEntrySignatures.add(comboEntrySignature(item.entry));
+        otherComboEntriesHtml = otherItems.map((item) => item.html).join('');
+    }
+
+    extraComboGroups = (combo.groups || [])
+        .filter((group) => group !== mainGroup)
+        .map((group) => {
+            const meta = comboGroupMeta(group);
+            const entries = comboGroupEntries(group, meta, () => true, () => true);
+            const items = [];
+            for (const entry of entries) {
+                const signature = comboEntrySignature(entry);
+                if (renderedComboEntrySignatures.has(signature)) continue;
+                const html = comboOtherEntryHtml(entry);
+                if (!html) continue;
+                renderedComboEntrySignatures.add(signature);
+                items.push(html);
+            }
+            return items.join('');
+        })
+        .filter(Boolean);
+}
+
 const embedLines = [char.star && `${char.star}★`, char.element, classLine, ...char.tag, char.jpCv, char.birthday, char.source.length && char.source.join(', ')].filter(Boolean);
 const embedContent = [`## **[${char.name}](${Astro.url.href})**`, ...embedLines].join('  \n');
 
@@ -127,7 +1258,7 @@ const embed = JSON.stringify({
 ---
 
 <Layout title={`${char.name} | stelladb`} image={isUnreleased ? undefined : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} description={`${char.star}★ ${char.element} ${classLine} ${char.tag.join(' ')}`} embed={embed}>
-    <Page data-json={JSON.stringify(char)} data-item={JSON.stringify(itemData)} data-word={JSON.stringify(word)}>
+    <Page data-json={JSON.stringify(char)} data-item={JSON.stringify(itemData)} data-word={JSON.stringify(word)} data-hit={JSON.stringify(hitData)} data-buff={JSON.stringify(buffData)}>
         <Fragment slot="header">
             <h1>{char.name}</h1>
             <Tabs>
@@ -277,7 +1408,8 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        <p>{char.normalAtk.desc}</p>
+                        {skillTimelineHtml.normalAtk.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.normalAtk.search} set:html={skillTimelineHtml.normalAtk.html} />}
+                        <p class="skill-desc">{char.normalAtk.desc}</p>
                         {!char.normalAtk.damageType.length ? null : (
                             <p class="small">
                                 Damage:{' '}
@@ -323,7 +1455,8 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        <p>{char.skill.desc}</p>
+                        {skillTimelineHtml.skill.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.skill.search} set:html={skillTimelineHtml.skill.html} />}
+                        <p class="skill-desc">{char.skill.desc}</p>
                         {!char.skill.damageType.length ? null : (
                             <p class="small">
                                 Damage:{' '}
@@ -366,7 +1499,8 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        <p>{char.supportSkill.desc}</p>
+                        {skillTimelineHtml.supportSkill.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.supportSkill.search} set:html={skillTimelineHtml.supportSkill.html} />}
+                        <p class="skill-desc">{char.supportSkill.desc}</p>
                         {!char.supportSkill.damageType.length ? null : (
                             <p class="small">
                                 Damage:{' '}
@@ -412,7 +1546,8 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        <p>{char.ultimate.desc}</p>
+                        {skillTimelineHtml.ultimate.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.ultimate.search} set:html={skillTimelineHtml.ultimate.html} />}
+                        <p class="skill-desc">{char.ultimate.desc}</p>
                         {!char.ultimate.damageType.length ? null : (
                             <p class="small">
                                 Damage:{' '}
@@ -454,6 +1589,14 @@ const embed = JSON.stringify({
                         <p>Params: {char.special.params}</p>
                         <p class="small">Damage: {char.special.damageType}</p>
                     </div>
+                </div>}
+
+                {(otherComboEntriesHtml || extraComboGroups.length > 0) && <div class="combo-other-section">
+                    {otherComboEntriesHtml && <Fragment>
+                        <h2>Other</h2>
+                        <Fragment set:html={otherComboEntriesHtml} />
+                    </Fragment>}
+                    {extraComboGroups.map((html) => <Fragment set:html={html} />)}
                 </div>}
 
                 <div class="skill-upgrade-cost">
@@ -526,7 +1669,8 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                <p>{pot.desc}</p>
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
@@ -571,7 +1715,8 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                <p>{pot.desc}</p>
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
@@ -617,7 +1762,8 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                <p>{pot.desc}</p>
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
@@ -663,7 +1809,8 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                <p>{pot.desc}</p>
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
                                     <p class="small">
@@ -708,7 +1855,8 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                <p>{pot.desc}</p>
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
                                 {!pot.damageType.length ? null : (
@@ -872,6 +2020,11 @@ const embed = JSON.stringify({
                 <div class="modal-wrapper">
                     <button class="modal-close" id="detail-modal-close">×</button>
                     <div class="modal-content" id="detail-modal-content"></div>
+                    <div class="modal-nav" id="detail-modal-nav" hidden>
+                        <button type="button" id="detail-modal-prev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+                        <span class="small" id="detail-modal-position"></span>
+                        <button type="button" id="detail-modal-next"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
+                    </div>
                 </div>
             </div>
         </Fragment>
@@ -882,6 +2035,8 @@ const embed = JSON.stringify({
         const char = JSON.parse(document.querySelector('.page').dataset.json);
         const itemData = JSON.parse(document.querySelector('.page').dataset.item);
         const word = JSON.parse(document.querySelector('.page').dataset.word);
+        const hitData = JSON.parse(document.querySelector('.page').dataset.hit);
+        const buffData = JSON.parse(document.querySelector('.page').dataset.buff);
 
         function format(desc) {
             return desc
@@ -935,26 +2090,57 @@ const embed = JSON.stringify({
             return `<img loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp&output=webp" alt="${tooltip.buffId ?? icon}" title="${icon}" width="26" height="36" />`;
         }
 
+        function escapeHtml(value) {
+            return `${value}`.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+        }
+
+        function hitDamageRows(hitDamageId) {
+            const info = hitData[hitDamageId];
+            if (!info) return [];
+            const rows = [];
+            const typeParts = [info.damageTypeLabel, info.effectTypeLabel, info.elementLabel].filter(Boolean);
+            if (typeParts.length) rows.push(`Hit type: ${typeParts.join(', ')}`);
+            if (info.damageTags?.length) rows.push(`Damage tags: ${info.damageTags.join(', ')}`);
+            if (info.energy !== undefined) rows.push(`Energy charge: ${info.energy}e`);
+            if (info.immunity !== undefined) rows.push(`Re-hit immunity: ${info.immunity}s`);
+            if (info.singleTarget) rows.push('Single target only');
+            if (info.perkId !== undefined) rows.push(`Perk ID: ${info.perkId}`);
+            if (info.references?.length) rows.push(`Used by: ${info.references.join('; ')}`);
+            return rows;
+        }
+
         function tooltipDetails(tooltip) {
             if (!tooltip) return '';
+            const rows = [];
+            const hitId = tooltip.hitDamageId === undefined ? null : `${tooltip.hitDamageId}`;
 
-            return `
-                ${!tooltip.damageType ? '' : `Damage: ${tooltip.damageType}<br />`}
-                ${!tooltip.hitDamageId ? '' : `HitDamage ID: ${tooltip.hitDamageId}<br />`}
-                ${!tooltip.hitDamageNote ? '' : `Note: ${tooltip.hitDamageNote}<br />`}
-                ${!tooltip.summonAttrType ? '' : `Summon: ${tooltip.summonAttrType}${tooltip.summonAttrPercent !== undefined ? ` • ${tooltip.summonAttrPercent}%` : ''}<br />`}
-                ${!tooltip.hitSources || !tooltip.hitSources.length ? '' : `${tooltip.hitSources.join('<br />')}<br />`}
-                ${!tooltip.areaEffectVariants ? '' : `Other variants: ${tooltip.areaEffectVariants.map((variant) => `${variant.class ? `${variant.class}${variant.snapshot ? '(Snapshot)' : ''}: ` : ''}${variant.duration}s duration, ${variant.hitDelay}s delay, ${variant.hitInterval}s interval, ${variant.hits} hits${variant.size ? `, ${variant.size}` : ''}${variant.requirement ? ` (${variant.requirement})` : ''}`).join('; ')}<br />`}
-                ${!tooltip.damageTag ? '' : `Damage tag: ${tooltip.damageTag.join(', ')}<br />`}
-                ${!tooltip.effectType ? '' : `Effect: ${tooltip.effectType}<br />`}
-                ${!tooltip.effectId ? '' : `Effect ID: ${tooltip.effectId}<br />`}
-                ${!tooltip.addAttrType ? '' : `AddAttr: ${tooltip.addAttrType}<br />`}
-                ${!tooltip.addAttrId ? '' : `AddAttr ID: ${tooltip.addAttrId}<br />`}
-                ${!tooltip.buffId ? '' : `Buff ID: ${tooltip.buffId}<br />`}
-                ${tooltip.buffDuration === undefined ? '' : `Buff duration: ${tooltip.buffDuration}s<br />`}
-                ${tooltip.buffStacks === undefined ? '' : `Buff stacks: ${tooltip.buffStacks}<br />`}
-                ${!tooltip.buffIcon ? '' : `Buff: ${buffIconHtml(tooltip)}<br />`}
-            `.trim();
+            if (hitId !== null) {
+                for (const row of hitDamageRows(hitId)) rows.push(escapeHtml(row));
+                if (tooltip.damageType) rows.push(`Damage: ${escapeHtml(tooltip.damageType)}`);
+            }
+            if (hitId === null && tooltip.damageType) rows.push(`Damage: ${escapeHtml(tooltip.damageType)}`);
+            if (tooltip.hitDamageNote) rows.push(`Note: ${escapeHtml(tooltip.hitDamageNote)}`);
+            if (tooltip.summonAttrType) rows.push(`Summon: ${escapeHtml(tooltip.summonAttrType)}${tooltip.summonAttrPercent !== undefined ? ` • ${escapeHtml(tooltip.summonAttrPercent)}%` : ''}`);
+            if (tooltip.areaEffectVariants) rows.push(`Other variants: ${escapeHtml(tooltip.areaEffectVariants.map((variant) => `${variant.class ? `${variant.class}${variant.snapshot ? '(Snapshot)' : ''}: ` : ''}${variant.duration}s duration, ${variant.hitDelay}s delay, ${variant.hitInterval}s interval, ${variant.hits} hits${variant.size ? `, ${variant.size}` : ''}${variant.requirement ? ` (${variant.requirement})` : ''}`).join('; '))}`);
+            if (tooltip.damageTag) rows.push(`Damage tag: ${escapeHtml(tooltip.damageTag.join(', '))}`);
+            if (tooltip.effectType) rows.push(`Effect: ${escapeHtml(tooltip.effectType)}`);
+            if (tooltip.effectId) rows.push(`Effect ID: ${escapeHtml(tooltip.effectId)}`);
+            if (tooltip.addAttrType) rows.push(`AddAttr: ${escapeHtml(tooltip.addAttrType)}`);
+            if (tooltip.addAttrId) rows.push(`AddAttr ID: ${escapeHtml(tooltip.addAttrId)}`);
+            if (tooltip.buffId) rows.push(`Buff ID: ${escapeHtml(tooltip.buffId)}`);
+            if (tooltip.buffDuration !== undefined) rows.push(`Buff duration: ${escapeHtml(tooltip.buffDuration)}s`);
+            if (tooltip.buffStacks !== undefined) rows.push(`Buff stacks: ${escapeHtml(tooltip.buffStacks)}`);
+            if (tooltip.buffIcon) rows.push(`Buff: ${buffIconHtml(tooltip)}`);
+
+            const sourcesHtml = tooltip.hitSources?.length
+                ? `<div class="combo-hit-sources"><div>${tooltip.hitSources.map((source) => escapeHtml(source)).join('<br />')}</div></div>`
+                : '';
+            const heading = hitId === null
+                ? ''
+                : `<b>Hit ${escapeHtml(hitId)}</b>`;
+            if (!heading && !rows.length && !sourcesHtml) return '';
+
+            return `<div class="combo-hit-details">${heading}${rows.map((row) => `<div>${row}</div>`).join('')}${sourcesHtml}</div>`;
         }
 
         function tooltipSummary(tooltip) {
@@ -970,8 +2156,9 @@ const embed = JSON.stringify({
             if (!details) return paramValue;
 
             const summary = tooltipSummary(tooltip);
+            const hitAttr = tooltip.hitDamageId === undefined ? '' : ` data-hit-id="${tooltip.hitDamageId}"`;
 
-            return `<span class="tooltip detail-tooltip">${paramValue}${summary ? `<span class="tooltip-text">${summary}</span>` : ''}<span class="tooltip-details" hidden>${details}</span></span>`;
+            return `<span class="tooltip detail-tooltip"${hitAttr}>${paramValue}${summary ? `<span class="tooltip-text">${summary}</span>` : ''}<span class="tooltip-details" hidden>${details}</span></span>`;
         }
 
         const upgrade1Input = document.querySelector('#upgrade1');
@@ -1088,13 +2275,13 @@ const embed = JSON.stringify({
         const skillLevel1Input = document.querySelector('#skill-level1');
         const skillLevel1Output = document.querySelector('.skill-level1-output');
         const normalAttackName = document.querySelector('.normal-attack h2');
-        const normalAttack = document.querySelector('.normal-attack p');
+        const normalAttack = document.querySelector('.normal-attack .skill-desc');
         const skillName = document.querySelector('.skill h2');
-        const skill = document.querySelector('.skill p');
+        const skill = document.querySelector('.skill .skill-desc');
         const supportSkillName = document.querySelector('.support-skill h2');
-        const supportSkill = document.querySelector('.support-skill p');
+        const supportSkill = document.querySelector('.support-skill .skill-desc');
         const ultimateName = document.querySelector('.ultimate h2');
-        const ultimate = document.querySelector('.ultimate p');
+        const ultimate = document.querySelector('.ultimate .skill-desc');
         const skillUpgradeCost = document.querySelector('.skill-upgrade-cost p');
         const skillUpgradeItemImage = document.querySelector('.skill-upgrade-cost .item-image');
         const cumulativeSkill = document.querySelector('#cumulative-skill');
@@ -1293,7 +2480,7 @@ const embed = JSON.stringify({
                 });
 
                 e.querySelector('h3').innerHTML = `${pot.id % 100}. ${pot[nameLang]}`;
-                e.querySelector('p').innerHTML = format(result);
+                e.querySelector('.pot-desc').innerHTML = format(result);
             });
         }
 
@@ -1384,37 +2571,190 @@ const embed = JSON.stringify({
         const detailModalContent = document.querySelector('#detail-modal-content');
         const detailModalClose = document.querySelector('#detail-modal-close');
         const detailModalBackdrop = document.querySelector('#detail-modal-backdrop');
+        const detailModalNav = document.querySelector('#detail-modal-nav');
+        const detailModalPrev = document.querySelector('#detail-modal-prev');
+        const detailModalNext = document.querySelector('#detail-modal-next');
+        const detailModalPosition = document.querySelector('#detail-modal-position');
+        let currentMarker = null;
 
-        function closeDetailModal() {
-            detailModal.hidden = true;
-            detailModalContent.innerHTML = '';
+        function isVisibleElement(el) {
+            if (el.closest('[hidden]')) return false;
+            return el.getClientRects().length > 0;
+        }
+
+        function markerElementsForHit(hitId) {
+            return [...document.querySelectorAll('.combo-timeline-event[data-hit-id]')].filter((el) => {
+                if (!el.querySelector('.tooltip-details')) return false;
+                return el.dataset.hitId.split(' ').includes(`${hitId}`);
+            });
+        }
+
+        function pickMarkerForHit(hitId) {
+            const markers = markerElementsForHit(hitId);
+            return markers.find((el) => isVisibleElement(el)) || markers[0] || null;
+        }
+
+        function activateMarkerTab(marker) {
+            const panel = marker.closest('.tab-panel');
+            if (!panel) return;
+            const tab = document.querySelector(`.tab[data-tab="${CSS.escape(panel.id)}"]`);
+            if (tab && !tab.classList.contains('active')) tab.click();
+        }
+
+        function getMarkerList() {
+            const scope = currentMarker?.closest('.tab-panel') || document;
+            return [...scope.querySelectorAll('.combo-timeline-event.tooltip.detail-tooltip')].filter((el) => el.querySelector('.tooltip-details') && isVisibleElement(el));
+        }
+
+        function updateModalNav() {
+            if (!currentMarker) {
+                detailModalNav.hidden = true;
+                detailModalPosition.textContent = '';
+                return;
+            }
+            const markers = getMarkerList();
+            const index = markers.indexOf(currentMarker);
+            detailModalNav.hidden = false;
+            detailModalPrev.disabled = markers.length < 2;
+            detailModalNext.disabled = markers.length < 2;
+            detailModalPosition.textContent = index >= 0 ? `${index + 1} / ${markers.length}` : '';
+        }
+
+        function showMarkerModal(marker) {
+            const details = marker.querySelector('.tooltip-details');
+            if (!details) return;
+            activateMarkerTab(marker);
+            currentMarker = marker;
+            detailModalContent.innerHTML = details.innerHTML;
+            detailModal.classList.toggle('has-preview', Boolean(detailModalContent.querySelector('.combo-modal-layout')));
+            updateModalNav();
+            detailModal.hidden = false;
         }
 
         function openDetailModal(tooltip) {
             const details = tooltip.querySelector('.tooltip-details');
             if (!details) return;
-
-            detailModalContent.innerHTML = `${details.innerHTML}`;
+            if (tooltip.classList.contains('combo-timeline-event')) {
+                showMarkerModal(tooltip);
+                return;
+            }
+            currentMarker = null;
+            detailModalContent.innerHTML = details.innerHTML;
+            detailModal.classList.toggle('has-preview', Boolean(detailModalContent.querySelector('.combo-modal-layout')));
+            updateModalNav();
             detailModal.hidden = false;
+        }
+
+        function navigateMarker(delta) {
+            const markers = getMarkerList();
+            if (!markers.length) return;
+            let index = markers.indexOf(currentMarker);
+            if (index === -1) index = delta > 0 ? -1 : markers.length;
+            showMarkerModal(markers[(index + delta + markers.length) % markers.length]);
+        }
+
+        function closeDetailModal() {
+            detailModal.hidden = true;
+            detailModalContent.innerHTML = '';
+            detailModal.classList.remove('has-preview');
+            currentMarker = null;
+            updateModalNav();
         }
 
         detailModalClose.addEventListener('click', closeDetailModal);
         detailModalBackdrop.addEventListener('click', closeDetailModal);
+        detailModalPrev.addEventListener('click', () => navigateMarker(-1));
+        detailModalNext.addEventListener('click', () => navigateMarker(1));
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !detailModal.hidden) closeDetailModal();
+            if (detailModal.hidden) return;
+            if (e.key === 'Escape') {
+                closeDetailModal();
+                return;
+            }
+            if (!currentMarker) return;
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                navigateMarker(e.key === 'ArrowRight' ? 1 : -1);
+            }
         });
 
         document.addEventListener('click', (e) => {
+            const clip = e.target.closest('.combo-timeline-clip');
+            if (clip) {
+                e.preventDefault();
+                const timeline = clip.closest('.combo-timeline');
+                let nearest = null;
+                let nearestDistance = Infinity;
+                for (const marker of timeline.querySelectorAll('.combo-timeline-event.tooltip.detail-tooltip')) {
+                    if (!marker.querySelector('.tooltip-details')) continue;
+                    const rect = marker.getBoundingClientRect();
+                    const distance = Math.abs(rect.left + rect.width / 2 - e.clientX);
+                    if (distance < nearestDistance) {
+                        nearest = marker;
+                        nearestDistance = distance;
+                    }
+                }
+                if (nearest) showMarkerModal(nearest);
+                return;
+            }
             const tooltip = e.target.closest('.tooltip');
             if (!tooltip || !tooltip.querySelector('.tooltip-details')) return;
 
             e.preventDefault();
+            if (!tooltip.classList.contains('combo-timeline-event') && tooltip.dataset.hitId) {
+                for (const hitId of tooltip.dataset.hitId.split(' ')) {
+                    const marker = pickMarkerForHit(hitId);
+                    if (marker) {
+                        showMarkerModal(marker);
+                        return;
+                    }
+                }
+            }
             openDetailModal(tooltip);
+        });
+
+        let highlightedHitId = null;
+
+        function setHitHighlight(hitId) {
+            if (hitId === highlightedHitId) return;
+            highlightedHitId = hitId;
+            document.querySelectorAll('.hit-highlight').forEach((el) => el.classList.remove('hit-highlight'));
+            if (!hitId) return;
+            const ids = new Set(hitId.split(' '));
+            document.querySelectorAll('[data-hit-id]').forEach((el) => {
+                if (el.dataset.hitId.split(' ').some((id) => ids.has(id))) el.classList.add('hit-highlight');
+            });
+        }
+
+        document.addEventListener('mouseover', (e) => {
+            const target = e.target.closest('[data-hit-id]');
+            setHitHighlight(target ? target.dataset.hitId : null);
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            const target = e.target.closest('[data-hit-id]');
+            if (!target) return;
+            const next = e.relatedTarget?.closest?.('[data-hit-id]');
+            if (next?.dataset.hitId === target.dataset.hitId) return;
+            setHitHighlight(null);
         });
     </script>
 
     <style>
+        :global(.tabs-wrapper) {
+            position: relative;
+        }
+
+        :global(.hit-highlight) {
+            outline: 2px solid var(--text);
+            outline-offset: 1px;
+        }
+
+        :global(.combo-timeline-event.hit-highlight) {
+            outline-offset: -2px;
+        }
+
         .detail-modal {
             display: flex;
             position: fixed;
@@ -1445,6 +2785,10 @@ const embed = JSON.stringify({
             overflow: auto;
         }
 
+        .detail-modal.has-preview .modal-wrapper {
+            width: min(860px, 94%);
+        }
+
         .modal-close {
             position: absolute;
             top: 8px;
@@ -1464,6 +2808,36 @@ const embed = JSON.stringify({
                 object-fit: cover;
                 object-position: center;
             }
+        }
+
+        .modal-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .modal-nav button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid var(--bg3);
+            border-radius: 4px;
+            background: var(--bg2);
+            padding: 0.25rem;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .modal-nav button:hover:not(:disabled) {
+            background: var(--bg3);
+        }
+
+        .modal-nav button:disabled {
+            opacity: 0.4;
+            cursor: default;
         }
 
         [hidden] {
@@ -1487,6 +2861,200 @@ const embed = JSON.stringify({
         .buff-row img,
         .buff-row a {
             vertical-align: middle;
+        }
+
+        :global(.combo-hit-details) {
+            margin-top: 0.5rem;
+        }
+
+        :global(.combo-hit-sources) {
+            margin-top: 0.25rem;
+        }
+
+        :global(.combo-buffs) {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            margin-top: 0.5rem;
+        }
+
+        :global(.combo-buff) {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        :global(.combo-modal-layout) {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        :global(.combo-modal-preview) {
+            flex: none;
+            max-width: 100%;
+        }
+
+        :global(.combo-modal-text) {
+            flex: 1 1 260px;
+            min-width: 0;
+        }
+
+        :global(.combo-preview-wrap) {
+            margin-top: 0.5rem;
+        }
+
+        :global(.combo-modal-preview .combo-preview-wrap) {
+            margin-top: 0;
+        }
+
+        :global(.combo-preview) {
+            display: block;
+            border-radius: 6px;
+            background: var(--bg2);
+            max-width: 100%;
+            height: auto;
+        }
+
+        :global(.combo-preview-range) {
+            stroke: var(--muted);
+            stroke-width: 1.5;
+            stroke-dasharray: 4 3;
+        }
+
+        :global(.combo-preview-scatter) {
+            fill: none;
+            stroke: var(--blue);
+            stroke-width: 1;
+            stroke-dasharray: 3 3;
+        }
+
+        :global(.combo-preview-shape) {
+            fill-opacity: 0.25;
+            stroke-width: 1.5;
+        }
+
+        :global(.combo-preview-shape.hit) {
+            fill: var(--red);
+            stroke: var(--red);
+        }
+
+        :global(.combo-preview-shape.shoot) {
+            fill: var(--blue);
+            stroke: var(--blue);
+        }
+
+        :global(.combo-preview-shape.area) {
+            fill: var(--orange);
+            stroke: var(--orange);
+        }
+
+        :global(.combo-preview-area-marker) {
+            fill-opacity: 0.15;
+            stroke-dasharray: 4 3;
+        }
+
+        :global(.combo-preview-actor) {
+            fill: var(--text);
+        }
+
+        :global(.combo-preview-target) {
+            fill: none;
+            stroke: var(--muted);
+            stroke-width: 1.5;
+        }
+
+        :global(.combo-timeline) {
+            margin: 0.35rem 0 0.75rem;
+        }
+
+        :global(.combo-timeline-track) {
+            display: flex;
+            position: relative;
+            height: 0.55rem;
+            border-radius: 3px;
+            background: var(--bg2);
+            overflow: hidden;
+        }
+
+        :global(.combo-timeline-clip) {
+            flex: none;
+            background: var(--bg3);
+            border-right: 1px solid var(--bg1a);
+        }
+
+        :global(.combo-timeline-clip:last-child) {
+            border-right: none;
+        }
+
+        :global(.combo-timeline-clip.tooltip:hover) {
+            background: var(--muted);
+        }
+
+        :global(.combo-timeline-event) {
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            min-width: 7px;
+            border-radius: 2px;
+            background: var(--muted);
+        }
+
+        :global(.combo-timeline-event.hit) {
+            background: var(--red);
+        }
+
+        :global(.combo-timeline-event.shoot) {
+            background: var(--blue);
+        }
+
+        :global(.combo-timeline-event.area) {
+            background: var(--orange);
+        }
+
+        :global(.combo-timeline-event.buff) {
+            background: var(--green);
+        }
+
+        :global(.combo-timeline-event.freeze) {
+            background: var(--purple);
+        }
+
+        :global(.combo-timeline-event.tooltip:hover) {
+            background: var(--text);
+        }
+
+        :global(.combo-timeline-header) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-bottom: 2px;
+        }
+
+        :global(.combo-timeline-header > :last-child) {
+            justify-self: end;
+        }
+
+        :global(.combo-timeline-label) {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        :global(.combo-action > h2) {
+            margin: 0.75rem 0 0.25rem;
+        }
+
+        :global(.combo-action-timeline) {
+            margin-top: 0.35rem;
+        }
+
+        .combo-skill-timelines {
+            margin-bottom: 0.25rem;
         }
 
         .date {

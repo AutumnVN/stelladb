@@ -333,6 +333,7 @@ function buildComboTimeline(clips, clipActions) {
         clipItems.push({ clip, action, start, end: offset });
 
         for (const event of clip.events || []) {
+            if (event.type === 'Custom') continue;
             const hasWindow = event.end !== undefined && event.end > event.start;
             const startTime = start + event.start;
             const endTime = hasWindow ? start + event.end : startTime;
@@ -814,7 +815,8 @@ function comboPreviewGeometry(event, action) {
     const shape = comboPreviewShape(event, action);
     const hasRange = event.type === 'Shoot' && event.range > 0;
     const fallbackArea = event.type === 'AreaEffect' && !shape;
-    if (!shape && !hasRange && !fallbackArea) return null;
+    const fallbackShoot = event.type === 'Shoot' && !shape && !hasRange;
+    if (!shape && !hasRange && !fallbackArea && !fallbackShoot) return null;
 
     const rotation = (event.rotation ?? event.rotationOffset ?? 0) * Math.PI / 180;
     const heading = [-Math.sin(rotation), Math.cos(rotation)];
@@ -860,7 +862,7 @@ function comboPreviewGeometry(event, action) {
 
     const rangeEnd = hasRange ? [heading[0] * event.range, heading[1] * event.range] : null;
     const kind = event.type === 'Hit' ? 'hit' : event.type === 'Shoot' ? 'shoot' : 'area';
-    return { event, shape, hasRange, fallbackArea, targetBase, center, shapePoints, rangeEnd, kind };
+    return { event, shape, hasRange, fallbackArea, fallbackShoot, targetBase, center, shapePoints, rangeEnd, kind };
 }
 
 function comboPreviewKey(geometry) {
@@ -868,6 +870,7 @@ function comboPreviewKey(geometry) {
         kind: geometry.kind,
         shape: geometry.shape,
         fallbackArea: geometry.fallbackArea,
+        fallbackShoot: geometry.fallbackShoot,
         targetBase: geometry.targetBase,
         center: geometry.center,
         shapePoints: geometry.shapePoints,
@@ -913,7 +916,7 @@ function comboPreviewHtml(items) {
         return '';
     }).join('');
 
-    const shapesSvg = geometries.map(({ shape, fallbackArea, center, shapePoints, kind }) => {
+    const shapesSvg = geometries.map(({ shape, fallbackArea, fallbackShoot, center, shapePoints, kind }) => {
         let shapeSvg = '';
         if (shape) {
             const [cx, cy] = map(center);
@@ -934,6 +937,10 @@ function comboPreviewHtml(items) {
         if (fallbackArea) {
             const [cx, cy] = map(center);
             shapeSvg = `<circle class="combo-preview-area-marker" cx="${fmt(cx)}" cy="${fmt(cy)}" r="14" />`;
+        }
+        if (fallbackShoot) {
+            const [cx, cy] = map(center);
+            shapeSvg = `<circle class="combo-preview-shoot-marker" cx="${fmt(cx)}" cy="${fmt(cy)}" r="14" />`;
         }
         return `<g class="combo-preview-shape ${kind}">${shapeSvg}</g>`;
     }).join('');
@@ -2840,7 +2847,8 @@ const embed = JSON.stringify({
             stroke: var(--orange);
         }
 
-        :global(.combo-preview-area-marker) {
+        :global(.combo-preview-area-marker),
+        :global(.combo-preview-shoot-marker) {
             fill-opacity: 0.15;
             stroke-dasharray: 4 3;
         }

@@ -115,7 +115,6 @@ export function pickBuffData(char, combo, buffTable, buffValueTable) {
                 tooltipInfo.set(id, {
                     icons: new Set(),
                     effectTypes: new Set(),
-                    effectIds: new Set(),
                     duration: undefined,
                     stacks: undefined,
                 });
@@ -123,7 +122,6 @@ export function pickBuffData(char, combo, buffTable, buffValueTable) {
             const entry = tooltipInfo.get(id);
             if (tooltip.buffIcon && tooltip.buffIcon !== 'No Icon') entry.icons.add(tooltip.buffIcon);
             if (tooltip.effectType) entry.effectTypes.add(tooltip.effectType);
-            if (tooltip.effectId !== undefined) entry.effectIds.add(tooltip.effectId);
             if (entry.duration === undefined && tooltip.buffDuration !== undefined) entry.duration = tooltip.buffDuration;
             if (entry.stacks === undefined && tooltip.buffStacks !== undefined) entry.stacks = tooltip.buffStacks;
         }
@@ -167,8 +165,6 @@ export function pickBuffData(char, combo, buffTable, buffValueTable) {
             duration: duration > 0 ? duration : undefined,
             stacks: stacks > 1 ? stacks : undefined,
             effectTypes: [...(tooltip?.effectTypes || [])],
-            effectIds: [...(tooltip?.effectIds || [])],
-            known: Boolean(buff || value || tooltip),
             notRemoved: buff?.NotRemove === true,
         };
     }

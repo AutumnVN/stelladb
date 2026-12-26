@@ -157,35 +157,6 @@ const COMBO_BULLET_DIRECTION_LABELS = {
     actorToBullet: 'fires from actor toward spawn point',
 };
 
-const COMBO_EVENT_TIPS = {
-    Hit: 'Damaging hitbox. A single time is instant; a range is an active window.',
-    Shoot: 'Fires projectile(s).',
-    AreaEffect: 'Spawns an area effect.',
-    AddBuff: 'Applies buff(s) to the actor.',
-    FrozenTime: 'Witch Time window.',
-};
-
-const COMBO_HIT_FLAG_TIPS = {
-    stiff: 'Interrupts enemy actions.',
-    knockBack: 'Pushes enemies back.',
-    airBorne: 'Launches enemies into the air.',
-    damageFreezeFrame: 'Brief freeze on hit.',
-    addBuffForTarget: 'Applies a buff to enemies hit.',
-};
-
-const COMBO_SHOOT_STYLE_TIPS = {
-    fromCenterToSide: 'Bullets spawn from the center outward.',
-    randomDirection: 'Each bullet picks a random angle within the fan and a random distance within the radius.',
-    fromSideToCenter: 'Bullets spawn from both sides inward.',
-    fromRightToLeft: 'Bullets spawn from right to left.',
-    fromLeftToRight: 'Bullets spawn from left to right.',
-};
-
-const COMBO_BULLET_DIRECTION_TIPS = {
-    bulletToTarget: 'Bullet flies toward the locked target.',
-    actorToBullet: 'Bullet flies from the actor toward its spawn point.',
-};
-
 function formatComboSeconds(value) {
     return `${+value.toFixed(4)}s`;
 }
@@ -199,54 +170,48 @@ function humanizeComboKey(key) {
     return key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 }
 
-function comboPart(text, tip, hitId) {
-    return { text, tip, hitId };
-}
-
 function formatComboShape(event) {
     if (event.shape === 'rectangle') {
-        const text = event.width === undefined || event.length === undefined
+        return event.width === undefined || event.length === undefined
             ? 'Rectangle'
             : `Rectangle (width ${event.width}, length ${event.length})`;
-        return comboPart(text, 'Rectangular hitbox: width and length relative to the actor.');
     }
 
     if (event.shape === 'fan') {
-        if (event.radius === undefined || event.angle === undefined) return comboPart('Fan', 'Fan-shaped hitbox.');
+        if (event.radius === undefined || event.angle === undefined) return 'Fan';
         const inner = event.innerRadius ? `, inner radius ${event.innerRadius}` : '';
-        return comboPart(`Fan (radius ${event.radius}${inner}, angle ${event.angle}°)`, 'Fan-shaped hitbox: radius and angle from the actor; inner radius excludes the center.');
+        return `Fan (radius ${event.radius}${inner}, angle ${event.angle}°)`;
     }
 
     if (event.shape === 'circle') {
         const inner = event.innerRadius ? `, inner radius ${event.innerRadius}` : '';
-        const text = event.radius === undefined ? 'Circle' : `Circle (radius ${event.radius}${inner})`;
-        return comboPart(text, 'Circular hitbox: radius from the actor; inner radius excludes the center.');
+        return event.radius === undefined ? 'Circle' : `Circle (radius ${event.radius}${inner})`;
     }
 
     return null;
 }
 
 function addComboCommonProperties(parts, event, loop) {
-    if (event.offset) parts.push(comboPart(`offset (${event.offset.join(', ')})`, 'Position relative to the actor.'));
-    if (event.offsetY !== undefined) parts.push(comboPart(`height ${event.offsetY}`, 'Height relative to the actor.'));
-    if (event.rotation !== undefined) parts.push(comboPart(`rotation ${event.rotation}°`, "Rotation relative to the actor's facing."));
+    if (event.offset) parts.push(`offset (${event.offset.join(', ')})`);
+    if (event.offsetY !== undefined) parts.push(`height ${event.offsetY}`);
+    if (event.rotation !== undefined) parts.push(`rotation ${event.rotation}°`);
     if (event.end !== undefined && !event.followActor && event.lockHitBoxOnEnd === false) {
         parts.push(event.offsetOnEnd
-            ? comboPart(`hitbox moves to (${event.offsetOnEnd.join(', ')})`, 'The hitbox is not locked in place; it moves to this offset over the active window.')
-            : comboPart('hitbox moves during active window', 'The hitbox is not locked in place and moves over the active window.'));
+            ? `hitbox moves to (${event.offsetOnEnd.join(', ')})`
+            : 'hitbox moves during active window');
     }
     if (event.end !== undefined && event.damageDetectInterval !== undefined) {
-        parts.push(comboPart(`ticks every ${formatComboSeconds(event.damageDetectInterval)}`, 'Damage check interval while the hitbox is active.'));
+        parts.push(`ticks every ${formatComboSeconds(event.damageDetectInterval)}`);
     }
     if (event.damageImmuneDuration !== undefined) {
         parts.push(event.damageImmuneDuration > 0
-            ? comboPart(`re-hit immunity ${formatComboSeconds(event.damageImmuneDuration)}`, 'Delay before the same hit can damage the same target again.')
-            : comboPart('re-hit immunity 0.5s (default)', 'Uses the game default per-target re-hit delay (0.5s).'));
+            ? `re-hit immunity ${formatComboSeconds(event.damageImmuneDuration)}`
+            : 're-hit immunity 0.5s (default)');
     }
-    if (event.followActor) parts.push(comboPart('hitbox follows actor', 'Hitbox moves with the actor.'));
-    if (loop && event.playOnceInLoop) parts.push(comboPart('once per loop', 'Triggers only on the first loop cycle.'));
-    if (event.areaWithActorScale === false) parts.push(comboPart('fixed size', 'Ignores actor model scale.'));
-    if (event.blockBullet) parts.push(comboPart('blocks bullets', 'Destroys enemy projectiles inside the hitbox.'));
+    if (event.followActor) parts.push('hitbox follows actor');
+    if (loop && event.playOnceInLoop) parts.push('once per loop');
+    if (event.areaWithActorScale === false) parts.push('fixed size');
+    if (event.blockBullet) parts.push('blocks bullets');
 }
 
 function comboHitTypePart(event) {
@@ -254,7 +219,7 @@ function comboHitTypePart(event) {
     const info = hitData[`${event.hitDamageId}`];
     if (!info) return null;
     const kind = [info.damageTypeLabel, info.effectTypeLabel, info.elementLabel].filter(Boolean).join(', ');
-    return kind ? comboPart(kind, 'HitDamage type from the game data.') : null;
+    return kind || null;
 }
 
 function formatComboEvent(event, loop, offset = 0) {
@@ -264,72 +229,61 @@ function formatComboEvent(event, loop, offset = 0) {
         ? `at ${formatComboSeconds(eventStart)}`
         : formatComboRange(eventStart, eventEnd);
     const label = COMBO_EVENT_LABELS[event.type] || humanizeComboKey(event.type);
-    const parts = [comboPart(`${label} ${time}`, COMBO_EVENT_TIPS[event.type])];
+    const parts = [`${label} ${time}`];
     const hitType = comboHitTypePart(event);
 
     if (event.type === 'Hit') {
-        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (event.hitDamageId !== undefined) parts.push(`hit ID ${event.hitDamageId}`);
         if (hitType) parts.push(hitType);
         const shape = formatComboShape(event);
         if (shape) parts.push(shape);
         if (event.hitFlags?.length) {
-            const tip = event.hitFlags.map((flag) => COMBO_HIT_FLAG_TIPS[flag]).filter(Boolean).join(' ');
-            parts.push(comboPart(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '), tip || undefined));
+            parts.push(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '));
         }
         addComboCommonProperties(parts, event, loop);
     } else if (event.type === 'Shoot') {
-        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (event.hitDamageId !== undefined) parts.push(`hit ID ${event.hitDamageId}`);
         if (hitType) parts.push(hitType);
-        if (event.bulletPrefab) parts.push(comboPart(`projectile ${event.bulletPrefab}`, 'Projectile prefab.'));
+        if (event.bulletPrefab) parts.push(`projectile ${event.bulletPrefab}`);
         const shape = formatComboShape(event);
         if (shape) parts.push(shape);
-        if (event.bulletCount !== undefined) parts.push(comboPart(`${event.bulletCount} ${event.bulletCount === 1 ? 'bullet' : 'bullets'}`));
-        if (event.range !== undefined) parts.push(comboPart(`range ${event.range}`, 'Firing distance.'));
-        if (event.scatterRadius !== undefined) parts.push(comboPart(`spread radius ${event.scatterRadius}`, 'Maximum random spread around the aim point.'));
-        if (event.scatterDirectionOffset !== undefined) parts.push(comboPart(`direction offset ${event.scatterDirectionOffset}°`, 'Rotates the firing angle.'));
-        if (event.shootInnerRadius !== undefined) parts.push(comboPart(`inner spawn radius ${event.shootInnerRadius}`, 'Inner edge of the spawn ring.'));
-        if (event.scatterFromDeviation) parts.push(comboPart('spread uses aim deviation', "Spread radius scales with the character's aim deviation."));
+        if (event.bulletCount !== undefined) parts.push(`${event.bulletCount} ${event.bulletCount === 1 ? 'bullet' : 'bullets'}`);
+        if (event.range !== undefined) parts.push(`range ${event.range}`);
+        if (event.scatterRadius !== undefined) parts.push(`spread radius ${event.scatterRadius}`);
+        if (event.scatterDirectionOffset !== undefined) parts.push(`direction offset ${event.scatterDirectionOffset}°`);
+        if (event.shootInnerRadius !== undefined) parts.push(`inner spawn radius ${event.shootInnerRadius}`);
+        if (event.scatterFromDeviation) parts.push('spread uses aim deviation');
         if (event.alignShoot) {
-            parts.push(comboPart(
-                event.alignShootDelay !== undefined
-                    ? `aligns shots across active window (+${formatComboSeconds(event.alignShootDelay)} delay)`
-                    : 'aligns shots across active window',
-                'Spreads shots across the active window.',
-            ));
+            parts.push(event.alignShootDelay !== undefined
+                ? `aligns shots across active window (+${formatComboSeconds(event.alignShootDelay)} delay)`
+                : 'aligns shots across active window');
         }
-        if (event.reduceAmmoCount) parts.push(comboPart(`uses ${event.reduceAmmoCount} ammo`, 'Ammo consumed per shot.'));
+        if (event.reduceAmmoCount) parts.push(`uses ${event.reduceAmmoCount} ammo`);
         if (event.bulletDirection) {
-            parts.push(comboPart(
-                COMBO_BULLET_DIRECTION_LABELS[event.bulletDirection] || humanizeComboKey(event.bulletDirection),
-                COMBO_BULLET_DIRECTION_TIPS[event.bulletDirection],
-            ));
+            parts.push(COMBO_BULLET_DIRECTION_LABELS[event.bulletDirection] || humanizeComboKey(event.bulletDirection));
         }
         if (event.multipleShootStyle) {
-            parts.push(comboPart(
-                `pattern ${COMBO_SHOOT_STYLE_LABELS[event.multipleShootStyle] || humanizeComboKey(event.multipleShootStyle)}`,
-                COMBO_SHOOT_STYLE_TIPS[event.multipleShootStyle] || 'Bullet spawn order.',
-            ));
+            parts.push(`pattern ${COMBO_SHOOT_STYLE_LABELS[event.multipleShootStyle] || humanizeComboKey(event.multipleShootStyle)}`);
         }
         addComboCommonProperties(parts, event, loop);
     } else if (event.type === 'AreaEffect') {
-        if (event.areaEffectPrefab) parts.push(comboPart(`effect ${event.areaEffectPrefab}`, 'Area effect prefab.'));
-        if (event.hitDamageId !== undefined) parts.push(comboPart(`hit ID ${event.hitDamageId}`, 'Internal hit identifier.', String(event.hitDamageId)));
+        if (event.areaEffectPrefab) parts.push(`effect ${event.areaEffectPrefab}`);
+        if (event.hitDamageId !== undefined) parts.push(`hit ID ${event.hitDamageId}`);
         if (hitType) parts.push(hitType);
         const shape = formatComboShape(event);
         if (shape) parts.push(shape);
         if (event.hitFlags?.length) {
-            const tip = event.hitFlags.map((flag) => COMBO_HIT_FLAG_TIPS[flag]).filter(Boolean).join(' ');
-            parts.push(comboPart(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '), tip || undefined));
+            parts.push(event.hitFlags.map((flag) => COMBO_HIT_FLAG_LABELS[flag] || humanizeComboKey(flag)).join(', '));
         }
         if (event.lockTarget === false) {
-            parts.push(comboPart('spawns relative to actor', 'Spawned at an offset from the actor instead of on the target.'));
-            if (event.distance !== undefined) parts.push(comboPart(`${event.distance} ahead`, 'Spawned ahead of the actor.'));
-            if (event.spawnOffset !== undefined) parts.push(comboPart(`side offset ${event.spawnOffset}`, 'Spawned sideways from the actor.'));
+            parts.push('spawns relative to actor');
+            if (event.distance !== undefined) parts.push(`${event.distance} ahead`);
+            if (event.spawnOffset !== undefined) parts.push(`side offset ${event.spawnOffset}`);
         } else {
-            parts.push(comboPart('locks onto target', "Spawns at the target's position if one exists, otherwise relative to the actor."));
+            parts.push('locks onto target');
         }
-        if (event.useOwnerDirection) parts.push(comboPart('uses actor facing', "Spawn rotation follows the actor's facing."));
-        if (event.rotationOffset !== undefined) parts.push(comboPart(`facing offset ${event.rotationOffset}°`, "Rotation offset from the actor's facing."));
+        if (event.useOwnerDirection) parts.push('uses actor facing');
+        if (event.rotationOffset !== undefined) parts.push(`facing offset ${event.rotationOffset}°`);
         addComboCommonProperties(parts, event, loop);
     } else if (event.type === 'AddBuff') {
         if (event.buffIds?.length) {
@@ -342,13 +296,13 @@ function formatComboEvent(event, loop, offset = 0) {
                 if (info.effectTypes?.length) meta.push(info.effectTypes.join('; '));
                 return meta.length ? `${buffId} (${meta.join(', ')})` : `${buffId}`;
             });
-            parts.push(comboPart(`applies ${event.buffIds.length === 1 ? 'buff' : 'buffs'} ${buffs.join(', ')}`, 'Applies the listed buff ID(s) to the actor.'));
+            parts.push(`applies ${event.buffIds.length === 1 ? 'buff' : 'buffs'} ${buffs.join(', ')}`);
         }
     } else if (event.type === 'FrozenTime') {
     } else {
         for (const [key, value] of Object.entries(event)) {
             if (['type', 'start', 'end'].includes(key)) continue;
-            parts.push(comboPart(`${humanizeComboKey(key)} ${typeof value === 'object' ? JSON.stringify(value) : value}`));
+            parts.push(`${humanizeComboKey(key)} ${typeof value === 'object' ? JSON.stringify(value) : value}`);
         }
     }
 
@@ -463,54 +417,6 @@ function comboActionLabel(action) {
     return first === last ? first : `${first} - ${last}`;
 }
 
-function comboActionSummary(timelines) {
-    if (!timelines.length) return '';
-    const totals = [...new Set(timelines.map(({ timeline }) => +timeline.total.toFixed(4)))];
-    const events = timelines.flatMap(({ timeline }) => timeline.events.flatMap((item) => item.events));
-    const hits = events.filter((entry) => entry.event.hitDamageId !== undefined).length;
-    const parts = [];
-    if (timelines.length === 1) {
-        parts.push(formatComboSeconds(timelines[0].timeline.total));
-    } else {
-        parts.push(totals.length === 1 ? formatComboSeconds(totals[0]) : totals.map(formatComboSeconds).join('/'));
-    }
-    if (events.length) parts.push(`${events.length} ${events.length === 1 ? 'event' : 'events'}`);
-    if (hits) parts.push(`${hits} ${hits === 1 ? 'hit' : 'hits'}`);
-    return parts.join(' • ');
-}
-
-function comboActionSearchText(actions, timelines) {
-    const parts = [comboChainLabel(actions)];
-    for (const action of actions) {
-        if (action.tag) parts.push(action.tag, comboActionLabel(action));
-        for (const clip of action.clips) parts.push(clip.name, comboClipLabel(clip.name));
-    }
-    for (const { timeline } of timelines) {
-        for (const item of timeline.events) {
-            for (const entry of item.events) {
-                const event = entry.event;
-                parts.push(event.type, COMBO_EVENT_LABELS[event.type] || event.type);
-                if (event.hitDamageId !== undefined) {
-                    parts.push(`${event.hitDamageId}`);
-                    const info = hitData[`${event.hitDamageId}`];
-                    if (info) {
-                        parts.push(info.damageTypeLabel, info.effectTypeLabel, info.elementLabel);
-                        for (const reference of info.references || []) parts.push(reference);
-                    }
-                }
-                if (event.bulletPrefab) parts.push(event.bulletPrefab);
-                if (event.areaEffectPrefab) parts.push(event.areaEffectPrefab);
-                for (const buffId of event.buffIds || []) {
-                    parts.push(`${buffId}`);
-                    const info = buffData[`${buffId}`];
-                    if (info?.effectTypes?.length) parts.push(...info.effectTypes);
-                }
-            }
-        }
-    }
-    return parts.filter((value) => value !== undefined && value !== null && value !== '').join(' ').toLowerCase();
-}
-
 function parseComboChainTag(tag) {
     const clean = tag.replace(/^\d+_?/, '');
     let stage = null;
@@ -614,30 +520,29 @@ function comboActionContext(action, clip) {
     return actionLabel === clipLabel ? actionLabel : `${actionLabel}, ${clipLabel}`;
 }
 
-function comboTimelineEventHoverHtml(item, action, timeline, note = '') {
+function comboTimelineEventHoverHtml(item, action, timeline) {
     const sourceAction = item.action || action;
     const parts = formatComboEvent(item.event, sourceAction.loop, item.clipStart);
-    const lines = [`<b>${escapeComboHtml(parts[0].text)}</b>`];
-    const details = parts.slice(1).map((part) => part.text);
+    const lines = [`<b>${escapeComboHtml(parts[0])}</b>`];
+    const details = parts.slice(1);
     if (details.length) lines.push(`<div>${escapeComboHtml(details.join(', '))}</div>`);
     if (item.events.length > 1) lines.push(`<div>${item.events.length} overlapping events at this timing</div>`);
     if (timeline.clips.length > 1) {
         lines.push(`<div class="small">${escapeComboHtml(comboActionContext(sourceAction, item.clip))}</div>`);
     }
-    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
     return lines.join('');
 }
 
-function comboTimelineEventDetailHtml(item, action, note = '') {
+function comboTimelineEventDetailHtml(item, action) {
     const lines = [];
     const previewItems = [];
     if (item.events.length > 1) lines.push(`<div>${item.events.length} overlapping events at this timing</div>`);
     for (const entry of item.events) {
         const sourceAction = entry.action || action;
         const parts = formatComboEvent(entry.event, sourceAction.loop, entry.clipStart);
-        lines.push(`<b>${escapeComboHtml(parts[0].text)}</b>`);
+        lines.push(`<b>${escapeComboHtml(parts[0])}</b>`);
         lines.push(`<div class="small">${escapeComboHtml(comboActionContext(sourceAction, entry.clip))}</div>`);
-        const details = parts.slice(1).map((part) => part.text);
+        const details = parts.slice(1);
         if (details.length) lines.push(`<div>${escapeComboHtml(details.join(', '))}</div>`);
         const extra = comboEventExtraHtml(entry.event);
         if (extra) lines.push(extra);
@@ -645,7 +550,6 @@ function comboTimelineEventDetailHtml(item, action, note = '') {
             previewItems.push({ event: entry.event, action: sourceAction });
         }
     }
-    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
     const preview = comboPreviewHtml(previewItems);
     if (preview) return `<div class="combo-modal-layout"><div class="combo-modal-preview">${preview}</div><div class="combo-modal-text">${lines.join('')}</div></div>`;
     return lines.join('');
@@ -663,22 +567,21 @@ function comboClipTimeLine(item) {
     return `${formatComboRange(item.start, item.end)} (${formatComboSeconds(item.clip.duration)})`;
 }
 
-function comboTimelineClipHoverHtml(item, action, note = '') {
+function comboTimelineClipHoverHtml(item) {
     const lines = [`<b>${escapeComboHtml(comboClipDisplayLabel(item.clip))}</b>`];
     lines.push(`<div class="small">${escapeComboHtml(comboClipTimeLine(item))}</div>`);
-    if (note) lines.push(`<div class="small">${escapeComboHtml(note)}</div>`);
     return lines.join('');
 }
 
-function comboTimelineHtml(timeline, action, label = '', note = '') {
+function comboTimelineHtml(timeline, action, label = '') {
     const clips = timeline.clips.map((item) => {
         const width = item.clip.duration / timeline.total * 100;
-        return `<div class="combo-timeline-clip tooltip" style="width: ${width}%"><div class="tooltip-text">${comboTimelineClipHoverHtml(item, action, note)}</div></div>`;
+        return `<div class="combo-timeline-clip tooltip" style="width: ${width}%"><div class="tooltip-text">${comboTimelineClipHoverHtml(item)}</div></div>`;
     }).join('');
     const events = timeline.events.map((item) => {
         const kind = COMBO_TIMELINE_CLASSES[item.event.type] || 'other';
         const style = timeline.eventStyle(item);
-        return `<div class="combo-timeline-event ${kind} tooltip detail-tooltip"${comboHitAttr(item)} style="${style}"><div class="tooltip-text">${comboTimelineEventHoverHtml(item, action, timeline, note)}</div><div class="tooltip-details" hidden>${comboTimelineEventDetailHtml(item, action, note)}</div></div>`;
+        return `<div class="combo-timeline-event ${kind} tooltip detail-tooltip"${comboHitAttr(item)} style="${style}"><div class="tooltip-text">${comboTimelineEventHoverHtml(item, action, timeline)}</div><div class="tooltip-details" hidden>${comboTimelineEventDetailHtml(item, action)}</div></div>`;
     }).join('');
     const total = formatComboSeconds(timeline.total);
 
@@ -760,19 +663,6 @@ function comboEntryBars(entry) {
 
 function comboEntriesHtml(entries) {
     return comboTimelineGroupHtml(entries.flatMap(comboEntryBars));
-}
-
-function comboEntrySearchText(entry) {
-    if (entry.chain) {
-        const timeline = comboChainTimeline(entry.chain);
-        return timeline ? comboActionSearchText(entry.chain, [{ timeline, label: '' }]) : '';
-    }
-    const timelines = buildComboActionTimelines(entry.action);
-    return timelines.length ? comboActionSearchText([entry.action], timelines) : '';
-}
-
-function comboEntriesSearchText(entries) {
-    return entries.map(comboEntrySearchText).filter(Boolean).join(' ');
 }
 
 function comboOtherEntryHtml(entry) {
@@ -1159,7 +1049,7 @@ function comboActionSkill(action, skillHitIdSets) {
     return null;
 }
 
-const skillTimelineHtml = Object.fromEntries(SKILL_KEYS.map((key) => { return [key, { html: '', search: '' }]; }));
+const skillTimelineHtml = Object.fromEntries(SKILL_KEYS.map((key) => [key, '']));
 const potentialTimelineHtml = new Map();
 let otherComboEntriesHtml = '';
 let extraComboGroups = [];
@@ -1189,7 +1079,7 @@ if (combo) {
                 renderedEntryKeys.add(entryKey(entry));
                 renderedComboEntrySignatures.add(comboEntrySignature(entry));
             }
-            skillTimelineHtml[key] = { html: comboEntriesHtml(entries), search: comboEntriesSearchText(entries) };
+            skillTimelineHtml[key] = comboEntriesHtml(entries);
         }
 
         for (const pot of CHARACTER_POTENTIALS) {
@@ -1207,7 +1097,7 @@ if (combo) {
                 renderedEntryKeys.add(entryKey(entry));
                 renderedComboEntrySignatures.add(comboEntrySignature(entry));
             }
-            potentialTimelineHtml.set(pot.id, { html, search: comboEntriesSearchText(entries) });
+            potentialTimelineHtml.set(pot.id, html);
         }
 
         const allMainEntries = comboGroupEntries(mainGroup, meta, () => true, () => true);
@@ -1408,7 +1298,7 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        {skillTimelineHtml.normalAtk.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.normalAtk.search} set:html={skillTimelineHtml.normalAtk.html} />}
+                        {skillTimelineHtml.normalAtk && <div class="combo-skill-timelines" set:html={skillTimelineHtml.normalAtk} />}
                         <p class="skill-desc">{char.normalAtk.desc}</p>
                         {!char.normalAtk.damageType.length ? null : (
                             <p class="small">
@@ -1455,7 +1345,7 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        {skillTimelineHtml.skill.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.skill.search} set:html={skillTimelineHtml.skill.html} />}
+                        {skillTimelineHtml.skill && <div class="combo-skill-timelines" set:html={skillTimelineHtml.skill} />}
                         <p class="skill-desc">{char.skill.desc}</p>
                         {!char.skill.damageType.length ? null : (
                             <p class="small">
@@ -1499,7 +1389,7 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        {skillTimelineHtml.supportSkill.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.supportSkill.search} set:html={skillTimelineHtml.supportSkill.html} />}
+                        {skillTimelineHtml.supportSkill && <div class="combo-skill-timelines" set:html={skillTimelineHtml.supportSkill} />}
                         <p class="skill-desc">{char.supportSkill.desc}</p>
                         {!char.supportSkill.damageType.length ? null : (
                             <p class="small">
@@ -1546,7 +1436,7 @@ const embed = JSON.stringify({
                         </div>
                     </div>
                     <div class="indent">
-                        {skillTimelineHtml.ultimate.html && <div class="combo-skill-timelines combo-timeline-filterable" data-search={skillTimelineHtml.ultimate.search} set:html={skillTimelineHtml.ultimate.html} />}
+                        {skillTimelineHtml.ultimate && <div class="combo-skill-timelines" set:html={skillTimelineHtml.ultimate} />}
                         <p class="skill-desc">{char.ultimate.desc}</p>
                         {!char.ultimate.damageType.length ? null : (
                             <p class="small">
@@ -1669,7 +1559,7 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines" set:html={potentialTimelineHtml.get(pot.id)} />}
                                 <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
@@ -1715,7 +1605,7 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines" set:html={potentialTimelineHtml.get(pot.id)} />}
                                 <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
@@ -1762,7 +1652,7 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines" set:html={potentialTimelineHtml.get(pot.id)} />}
                                 <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
@@ -1809,7 +1699,7 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines" set:html={potentialTimelineHtml.get(pot.id)} />}
                                 <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {!pot.damageType.length ? null : (
@@ -1855,7 +1745,7 @@ const embed = JSON.stringify({
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
                             <div class="indent">
-                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines combo-timeline-filterable" data-search={potentialTimelineHtml.get(pot.id).search} set:html={potentialTimelineHtml.get(pot.id).html} />}
+                                {potentialTimelineHtml.get(pot.id) && <div class="combo-skill-timelines" set:html={potentialTimelineHtml.get(pot.id)} />}
                                 <p class="pot-desc">{pot.desc}</p>
                                 {pot.energyLimit && <p class="small">Energy Limit: {pot.energyLimit}</p>}
                                 {pot.badScaleAfterLevel && <p class="small">Bad scale after level {pot.badScaleAfterLevel}</p>}
@@ -3043,10 +2933,6 @@ const embed = JSON.stringify({
             text-overflow: ellipsis;
             white-space: nowrap;
             text-align: center;
-        }
-
-        :global(.combo-action > h2) {
-            margin: 0.75rem 0 0.25rem;
         }
 
         :global(.combo-action-timeline) {

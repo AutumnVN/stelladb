@@ -585,7 +585,7 @@ function comboTimelineHtml(timeline, action, label = '') {
     }).join('');
     const total = formatComboSeconds(timeline.total);
 
-    return `<div class="combo-timeline"><div class="combo-timeline-header small"><span>0s</span><span class="combo-timeline-label">${escapeComboHtml(label)}</span><span>${total}</span></div><div class="combo-timeline-track">${clips}${events}</div></div>`;
+    return `<div class="combo-timeline"><div class="combo-timeline-track">${clips}${events}<div class="combo-timeline-overlay"><span>0s</span><span class="combo-timeline-label">${escapeComboHtml(label)}</span><span>${total}</span></div></div></div>`;
 }
 
 
@@ -2855,15 +2855,10 @@ const embed = JSON.stringify({
             stroke-width: 1.5;
         }
 
-        :global(.combo-timeline) {
-            margin: 0.35rem 0 0.75rem;
-        }
-
         :global(.combo-timeline-track) {
             display: flex;
             position: relative;
             height: 0.55rem;
-            border-radius: 3px;
             background: var(--bg2);
             overflow: hidden;
         }
@@ -2915,15 +2910,21 @@ const embed = JSON.stringify({
             background: var(--text);
         }
 
-        :global(.combo-timeline-header) {
+        :global(.combo-timeline-overlay) {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            align-items: baseline;
-            gap: 0.5rem;
-            margin-bottom: 2px;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0 3px;
+            font-size: 0.5rem;
+            line-height: 1;
+            pointer-events: none;
         }
 
-        :global(.combo-timeline-header > :last-child) {
+        :global(.combo-timeline-overlay > :last-child) {
             justify-self: end;
         }
 
@@ -2933,10 +2934,6 @@ const embed = JSON.stringify({
             text-overflow: ellipsis;
             white-space: nowrap;
             text-align: center;
-        }
-
-        :global(.combo-action-timeline) {
-            margin-top: 0.35rem;
         }
 
         .combo-skill-timelines {

@@ -43,7 +43,7 @@ const embed = JSON.stringify({
 <script>
     // @ts-nocheck
     import { fetchJson } from '@/scripts/fetchJson.js';
-    import { CHARACTER_POTENTIAL_URL } from '@/scripts/leaderboard.js';
+    import { CHARACTER_POTENTIAL_URL, seasonName } from '@/scripts/leaderboard.js';
     import { loadBuildPreviewData } from '@/scripts/buildPreview.js';
     import { renderTeamCards } from '@/scripts/teamModal.js';
     import { createPlayerHonorRenderer, DORM_HONOR_TITLE_URL, HONOR_CHARACTER_URL, HONOR_LANG_URL, HONOR_LEVEL_URL, HONOR_URL, TITLE_DATA_URL, TITLE_LANG_URL } from '@/scripts/playerHonor.js';
@@ -54,6 +54,8 @@ const embed = JSON.stringify({
     const MESSAGE_URL = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/message.json';
     const CHARACTER_ID_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterid.json';
     const PLAYER_HEAD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/PlayerHead.json';
+
+    const prevId = id.replace(/\d+$/, (n) => `${+n - 1}`);
 
     let data;
 
@@ -438,7 +440,7 @@ const embed = JSON.stringify({
                             <div class="region-data" data-region="${rk}" ${rk !== defaultRegion ? 'hidden' : ''}>
                                 <div class="leaderboard-header">
                                     <p>
-                                        ${(rd.Total || 0).toLocaleString('en-US')} players total • last updated <span class="update-time" data-time="${(rd.LastRefreshTime || 0) * 1000}"></span>
+                                        ${(rd.Total || 0).toLocaleString('en-US')} players total<span class="player-growth" data-growth-region="${rk}"></span> • last updated <span class="update-time" data-time="${(rd.LastRefreshTime || 0) * 1000}"></span>
                                         ${
                                             removedData[rk] && removedData[rk].length
                                                 ? `
@@ -801,6 +803,32 @@ const embed = JSON.stringify({
             </div>
         </div>
     `;
+
+    function loadPrevSeasonGrowth() {
+        const totals = metaData[prevId]?.total;
+        if (!totals) return;
+        const prevRegionTotal = (region) => {
+            if (region === 'all' && totals.all === undefined) {
+                return Object.entries(totals).reduce((sum, [key, total]) => (key === 'all' ? sum : sum + (+total || 0)), 0);
+            }
+            return totals[region] !== undefined ? +totals[region] : null;
+        };
+        const growthEls = [
+            ...document.querySelectorAll('.player-growth[data-growth-region]'),
+            ...Array.from(document.querySelectorAll('template.region-template'), (template) => [...template.content.querySelectorAll('.player-growth[data-growth-region]')]).flat(),
+        ];
+        growthEls.forEach((el) => {
+            const region = el.dataset.growthRegion;
+            const prevTotal = prevRegionTotal(region);
+            if (!prevTotal) return;
+            const pct = Math.round((((regionData[region] || {}).Total || 0) - prevTotal) / prevTotal * 100);
+            el.classList.toggle('up', pct > 0);
+            el.classList.toggle('down', pct < 0);
+            el.title = `${seasonName(prevId)}: ${prevTotal.toLocaleString('en-US')} players`;
+            el.textContent = ` (${pct > 0 ? '+' : ''}${pct}%)`;
+        });
+    }
+    loadPrevSeasonGrowth();
 
     function updateDisplayedTime() {
         document.querySelectorAll('.region-data:not([hidden]) .update-time').forEach((el) => {
@@ -1441,6 +1469,14 @@ const embed = JSON.stringify({
 
         .leaderboard-header p {
             color: var(--muted);
+        }
+
+        .player-growth.up {
+            color: var(--green);
+        }
+
+        .player-growth.down {
+            color: var(--red);
         }
 
         .floor-tabs-wrapper {

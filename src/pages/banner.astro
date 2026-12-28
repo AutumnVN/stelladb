@@ -21,7 +21,11 @@ const data = await fetchJson(DATA_URL);
                     </a>
                     <div class="banner-info">
                         <div class="banner-title">
-                            <div class="banner-status"></div>
+                            <div class="banner-tags">
+                                <div class="banner-status"></div>
+                                <div class="banner-type">{banner.category}</div>
+                                {banner.rerun && <div class="banner-type rerun">rerun</div>}
+                            </div>
                             <h2>{banner.name}</h2>
                         </div>
                     </div>
@@ -132,14 +136,22 @@ const data = await fetchJson(DATA_URL);
             flex-direction: column;
         }
 
-        .banner-status {
+        .banner-tags {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .banner-status,
+        .banner-type {
             border-radius: 727px;
             background: #111;
             padding: 0.25rem 0.5rem;
             width: fit-content;
             font-size: 0.8rem;
             text-transform: uppercase;
+        }
 
+        .banner-status {
             &.upcoming {
                 background: #124;
                 color: #def;
@@ -154,6 +166,11 @@ const data = await fetchJson(DATA_URL);
                 background: #333;
                 color: var(--muted);
             }
+        }
+
+        .banner-type {
+            background: #222;
+            color: var(--muted);
         }
 
         .banner-time {

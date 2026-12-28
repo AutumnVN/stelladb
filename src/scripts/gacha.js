@@ -1,8 +1,8 @@
 // @ts-nocheck
 
 const STORAGE_KEY = 'stelladb:gacha';
-const REGION_ORDER = ['en', 'jp', 'kr', 'tw', 'cn'];
-const REGION_LABELS = { en: 'EN', jp: 'JP', kr: 'KR', tw: 'TW', cn: 'CN' };
+const REGION_ORDER = ['en', 'jp', 'kr', 'tw', 'cn', 'cn_bilibili'];
+const REGION_LABELS = { en: 'EN', jp: 'JP', kr: 'KR', tw: 'TW', cn: 'CN', cn_bilibili: 'CN_Bilibili' };
 const RARITY_ORDER = ['SSR', 'SR', 'R'];
 const RARITY_COLORS = { SSR: 'var(--pink)', SR: 'var(--yellow)', R: 'var(--blue)' };
 const RARITY_LABELS = { SSR: '5★', SR: '4★', R: '3★' };

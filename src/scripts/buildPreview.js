@@ -161,8 +161,8 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     const fit = Math.min(1, maxWidth / overallW);
     const n = (value) => Math.round(value * fit * 100) / 100;
     const px = (value) => `${n(value)}px`;
-    const preferBgUrl = 'https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp&output=webp';
-    const preferHeartUrl = 'https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp&output=webp';
+    const preferBgUrl = `https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp&output=webp`;
+    const preferHeartUrl = `https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp&output=webp`;
 
     let html = '';
 

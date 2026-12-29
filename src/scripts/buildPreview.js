@@ -185,9 +185,9 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         const leftOffset = Math.round(-(scaledW - imgW) / 2);
         const topOffset = Math.round(-(scaledH - imgH) / 2);
 
-        html += `<div style="width:${px(cellW)};height:${px(cellH)};display:block;margin:0 auto;">`;
+        html += `<div style="width:${px(cellW)};height:${px(cellH)};display:flex;justify-content:center;margin:0 auto;">`;
 
-        html += `<div style="width:${px(imgW)};height:${px(imgH)};overflow:hidden;position:relative;display:inline-block;">`;
+        html += `<div style="flex:none;width:${px(imgW)};height:${px(imgH)};overflow:hidden;position:relative;display:inline-block;">`;
         if (charImg) {
             const alt = char && char.name ? String(char.name).replace(/"/g, '&quot;') : '';
             const charLevel = characterLevels?.[c.CharId];
@@ -209,7 +209,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
             const potImg = `https://wsrv.nl/?url=${SS_ASSETS_BASE}/potential/${p.Id}.webp&output=webp`;
             const potName = String(potDef.name).replace(/</g, '&lt;');
 
-            html += `<span class="tooltip small" style="display:inline-block;width:${px(imgW)};height:${px(imgH)};vertical-align:top;margin-left:${px(padding)};position:relative;">`;
+            html += `<span class="tooltip small" style="display:inline-block;flex:none;width:${px(imgW)};height:${px(imgH)};vertical-align:top;margin-left:${px(padding)};position:relative;">`;
             html += `<img src="${potImg}" alt="${potName}" width="${imgW}" height="${imgH}" style="object-fit:cover;display:block;width:${px(imgW)};height:${px(imgH)};" />`;
             if (!(k < 2 && p.Level === 1)) {
                 const ff = "'MiSansLatin-Semibold', sans-serif";

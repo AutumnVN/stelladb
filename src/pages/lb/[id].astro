@@ -422,17 +422,17 @@ const embed = JSON.stringify({
 
                 <div class="tabs-wrapper">
                     <nav class="tabs">
-                        <button class="tab active" data-tab="players">Player</button>
-                        <button class="tab" data-tab="char-usage">Trekker</button>
-                        <button class="tab" data-tab="team-usage">Team</button>
-                        <button class="tab" data-tab="team-score">Score</button>
+                        <button class="tab active" data-tab="player">Player</button>
+                        <button class="tab" data-tab="trekker">Trekker</button>
+                        <button class="tab" data-tab="team">Team</button>
+                        <button class="tab" data-tab="score">Score</button>
                     </nav>
                 </div>
             </div>
         </div>
 
         <div class="content">
-            <div class="players tab-panel" id="players">
+            <div class="players tab-panel" id="player">
                 ${Object.keys(regionData)
                     .map((rk) => {
                         const rd = regionData[rk] || {};
@@ -530,7 +530,7 @@ const embed = JSON.stringify({
                     .join('')}
             </div>
 
-            <div class="char-usage tab-panel" id="char-usage" hidden>
+            <div class="char-usage tab-panel" id="trekker" hidden>
                 <div class="leaderboard-header">
                     <h2>Trekker usage in top 100</h2>
                     ${
@@ -613,7 +613,7 @@ const embed = JSON.stringify({
                 </div>
             </div>
 
-            <div class="team-usage tab-panel" id="team-usage" hidden>
+            <div class="team-usage tab-panel" id="team" hidden>
                 <div class="leaderboard-header">
                     <h2>Team usage in top 100</h2>
                     ${
@@ -699,7 +699,7 @@ const embed = JSON.stringify({
                 </div>
             </div>
 
-            <div class="team-usage tab-panel" id="team-score" hidden>
+            <div class="team-usage tab-panel" id="score" hidden>
                 <div class="leaderboard-header">
                     <h2>Team score in top 100</h2>
                     ${
@@ -1210,7 +1210,7 @@ const embed = JSON.stringify({
     const regionTabsNav = document.querySelector('.region-tabs .tabs');
     const regionTabsEls = regionTabsNav ? regionTabsNav.querySelectorAll('.tab') : [];
     let currentRegion = defaultRegion;
-    const selectedFloor = { 'char-usage': 'all', 'team-usage': 'all' };
+    const selectedFloor = { trekker: 'all', team: 'all' };
 
     function getDefaultRegion() {
         return regionTabsNav?.querySelector('.tab')?.dataset.tab;
@@ -1228,11 +1228,7 @@ const embed = JSON.stringify({
     }
 
     function getActiveMainTabId() {
-        return mainTabs?.querySelector('.tab.active')?.dataset.tab || 'players';
-    }
-
-    function getActiveRegionTabId() {
-        return getValidRegion(currentRegion || regionTabsNav?.querySelector('.tab.active')?.dataset.tab || getDefaultRegion());
+        return mainTabs?.querySelector('.tab.active')?.dataset.tab || 'player';
     }
 
     function getActiveFloorId(panelId) {
@@ -1244,16 +1240,11 @@ const embed = JSON.stringify({
     }
 
     function syncTabsHash() {
-        const region = getActiveRegionTabId();
         const main = getActiveMainTabId();
-        const parts = [region, main];
-
-        if (hasFloorTabs(main)) {
-            parts.push(getActiveFloorId(main));
-        }
+        if (!main) return;
 
         const url = new URL(window.location.href);
-        url.hash = parts.map((part) => encodeURIComponent(part)).join('/');
+        url.hash = main;
 
         window.history.replaceState({}, '', url);
     }
@@ -1289,7 +1280,7 @@ const embed = JSON.stringify({
         document.querySelectorAll('.region-data').forEach((el) => {
             const elRegion = el.dataset.region;
             const elFloor = el.dataset.floor || 'all';
-            const panelId = el.closest('.tab-panel')?.id || 'players';
+            const panelId = el.closest('.tab-panel')?.id || 'player';
             const selFloor = selectedFloor[panelId] || 'all';
             el.hidden = elRegion !== currentRegion || selFloor !== elFloor;
         });
@@ -1317,24 +1308,17 @@ const embed = JSON.stringify({
 
     function applyHashState(syncHash = false) {
         const hash = window.location.hash.replace(/^#/, '');
-        const [region = '', main = '', floor = ''] = hash.split('/').map((part) => decodeURIComponent(part || ''));
+        const main = decodeURIComponent(hash);
         let applied = false;
 
-        if (region) {
-            setRegion(region, false);
-            applied = true;
-        } else {
-            setRegion(currentRegion, false);
-        }
+        setRegion(currentRegion, false);
 
         if (main) {
             const mainTab = mainTabs?.querySelector(`.tab[data-tab="${CSS.escape(main)}"]`);
             if (mainTab && setMainTab(mainTab)) applied = true;
         }
 
-        if (main && floor) {
-            applied = setFloor(main, floor, false) || applied;
-        } else if (hasFloorTabs(getActiveMainTabId())) {
+        if (hasFloorTabs(getActiveMainTabId())) {
             const activeMain = getActiveMainTabId();
             const floorTab = document.querySelector(`#${CSS.escape(activeMain)} .floor-tab.active`);
             if (!floorTab) {
@@ -1393,7 +1377,7 @@ const embed = JSON.stringify({
             return;
         }
 
-        if (row && row.closest('#players')) {
+        if (row && row.closest('#player')) {
             const regionEl = row.closest('.region-data');
             const region = regionEl?.dataset.region;
             const rd = regionData[region] || {};
@@ -1402,7 +1386,7 @@ const embed = JSON.stringify({
             if (entry) openModal(entry);
         }
 
-        if (row && row.closest('#team-usage, #team-score')) {
+        if (row && row.closest('#team, #score')) {
             const regionEl = row.closest('.region-data');
             const region = regionEl?.dataset.region;
             const rd = regionData[region] || {};

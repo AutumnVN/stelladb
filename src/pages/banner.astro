@@ -4,8 +4,9 @@ import { Image } from 'astro:assets';
 import Layout from '@/layouts/Layout.astro';
 import Card from '@/components/Card.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
-const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/gacha.json';
+const DATA_URL = `${SS_DATA_BASE}/gacha.json`;
 
 const data = await fetchJson(DATA_URL);
 ---
@@ -16,8 +17,8 @@ const data = await fetchJson(DATA_URL);
             .sort((a, b) => new Date(b[1].startTime) - new Date(a[1].startTime))
             .map(([id, banner]) => <section class="banner" data-json={JSON.stringify(data[id])}>
                 <div class="banner-header">
-                    <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles_en/icon/gacha/${banner.icon}.webp`} target="_blank">
-                        <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles_en/icon/gacha/${banner.icon}.webp`} alt={banner.name} title={banner.name} width="192" height="96" densities={[1.25]} />
+                    <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles_en/icon/gacha/${banner.icon}.webp`} target="_blank">
+                        <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles_en/icon/gacha/${banner.icon}.webp`} alt={banner.name} title={banner.name} width="192" height="96" densities={[1.25]} />
                     </a>
                     <div class="banner-info">
                         <div class="banner-title">
@@ -36,14 +37,14 @@ const data = await fetchJson(DATA_URL);
                         const isCharacter = banner.type === 'character';
 
                         return <div title={cod.name}>
-                            <Card href={isCharacter ? `/trekker/${cod.id}` : `/disc/${cod.id}`} star={5} image={`${isCharacter ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cod.id}01_XL.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${cod.id.toString().replace(/^.{2}/, '')}.webp`}`} inset={isCharacter ? -12 : 0} element={cod.element} elementSize={36} />
+                            <Card href={isCharacter ? `/trekker/${cod.id}` : `/disc/${cod.id}`} star={5} image={`${isCharacter ? `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${cod.id}01_XL.webp` : `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${cod.id.toString().replace(/^.{2}/, '')}.webp`}`} inset={isCharacter ? -12 : 0} element={cod.element} elementSize={36} />
                         </div>;
                     })}
                     {banner.rateUp4Star.map((cod) => {
                         const isCharacter = banner.type === 'character';
 
                         return <div title={cod.name}>
-                            <Card href={isCharacter ? `/trekker/${cod.id}` : `/disc/${cod.id}`} star={4} image={`${isCharacter ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${cod.id}01_XL.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${cod.id.toString().replace(/^.{2}/, '')}.webp`}`} inset={isCharacter ? -12 : 0} element={cod.element} elementSize={36} />
+                            <Card href={isCharacter ? `/trekker/${cod.id}` : `/disc/${cod.id}`} star={4} image={`${isCharacter ? `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${cod.id}01_XL.webp` : `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${cod.id.toString().replace(/^.{2}/, '')}.webp`}`} inset={isCharacter ? -12 : 0} element={cod.element} elementSize={36} />
                         </div>;
                     })}
                 </div>

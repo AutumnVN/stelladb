@@ -140,7 +140,7 @@ const remainingJson = JSON.stringify({
         });
         observer.observe(sentinel);
 
-        const input = document.querySelector('#search');
+        const input = document.querySelector('.searchable-grid .search-input');
         if (input) input.addEventListener('input', renderAll, { capture: true });
 
         const initialQuery = input?.value?.trim() || new URL(window.location.href).searchParams.get('q');

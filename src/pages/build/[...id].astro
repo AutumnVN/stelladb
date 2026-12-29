@@ -1,7 +1,6 @@
 ---
 // @ts-nocheck
 import Layout from '@/layouts/Layout.astro';
-import Tabs from '@/components/Tabs.astro';
 import SearchInput from '@/components/SearchInput.astro';
 import { unpackBuildData } from '@/scripts/potentialPack.js';
 import { BUILD_DATA_URLS, fetchBuildPreviewData, renderBuildPreview } from '@/scripts/buildPreview.js';
@@ -36,7 +35,7 @@ const embed = JSON.stringify({
 ---
 
 <Layout title={`${id} | stelladb`} description={desc} bigImage={isValid} image={isValid ? `https://stelladb.pages.dev/og/build/${id}` : undefined} embed={embed}>
-    <SearchInput value={id} placeholder="Build preset id" />
+    <SearchInput value={id} placeholder="Build preset id" enterUrlPrefix="/build/" />
 
     {isValid && (
         <>
@@ -51,18 +50,6 @@ const embed = JSON.stringify({
 <script>
     // @ts-nocheck
     import { loadBuildPreviewData, renderBuildPreview } from '@/scripts/buildPreview.js';
-
-    const input = document.querySelector('#search');
-    if (input) {
-        input.addEventListener('keypress', async (e) => {
-            if (e.key === 'Enter') {
-                const val = input.value.trim();
-                if (val) {
-                    window.location.href = `/build/${val}`;
-                }
-            }
-        });
-    }
 
     const previewEl = document.querySelector('.build-preview');
     if (previewEl) {

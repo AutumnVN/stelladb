@@ -9,16 +9,17 @@ import Stars from '@/components/Stars.astro';
 import ExternalIcon from '@/components/ExternalIcon.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import { pickHitData, pickBuffData } from '@/scripts/trekkerHitData.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
-    const UNRELEASED_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/unreleased.json';
-    const ITEM_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/item.json';
-    const WORD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/word.json';
-    const COMBO_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/combo.json';
-    const HITDAMAGE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/HitDamage.json';
-    const BUFF_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/Buff.json';
-    const BUFF_VALUE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/BuffValue.json';
+    const DATA_URL = `${SS_DATA_BASE}/character.json`;
+    const UNRELEASED_URL = `${SS_DATA_BASE}/unreleased.json`;
+    const ITEM_URL = `${SS_DATA_BASE}/item.json`;
+    const WORD_URL = `${SS_DATA_BASE}/word.json`;
+    const COMBO_URL = `${SS_DATA_BASE}/combo.json`;
+    const HITDAMAGE_URL = `${SS_DATA_BASE}/EN/bin/HitDamage.json`;
+    const BUFF_URL = `${SS_DATA_BASE}/EN/bin/Buff.json`;
+    const BUFF_VALUE_URL = `${SS_DATA_BASE}/EN/bin/BuffValue.json`;
 
     const [data, unreleased, itemData, word, comboData, hitDamageData, buffTable, buffValueTable] = await Promise.all([
         fetchJson(DATA_URL),
@@ -63,7 +64,7 @@ if (!char) {
     throw Astro.redirect('/404');
 }
 
-const BUFF_ICON_URL = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff';
+const BUFF_ICON_URL = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/buff`;
 
 function getItemBuffs(item) {
     const buffs = new Map((item.buffs || []).map((buff) => [buff.id, buff]));
@@ -1146,7 +1147,7 @@ const embed = JSON.stringify({
                 : {
                       type: 9,
                       components: [{ type: 10, content: embedContent }],
-                      accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp` } },
+                      accessory: { type: 11, media: { url: `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XL.webp` } },
                   },
             { type: 1, components: [{ type: 2, style: 5, label: 'Wiki', url: `https://stellasora.miraheze.org/wiki/${char.name.replace(/^\d{3}\s/, '').replaceAll(' ', '_')}` }] },
         ],
@@ -1154,7 +1155,7 @@ const embed = JSON.stringify({
 });
 ---
 
-<Layout title={`${char.name} | stelladb`} image={isUnreleased ? undefined : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} description={`${char.star}★ ${char.element} ${classLine} ${char.tag.join(' ')}`} embed={embed}>
+<Layout title={`${char.name} | stelladb`} image={isUnreleased ? undefined : `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} description={`${char.star}★ ${char.element} ${classLine} ${char.tag.join(' ')}`} embed={embed}>
     <Page data-json={JSON.stringify(char)} data-item={JSON.stringify(itemData)} data-word={JSON.stringify(word)} data-hit={JSON.stringify(hitData)} data-buff={JSON.stringify(buffData)}>
         <Fragment slot="header">
             <h1>{char.name}</h1>
@@ -1169,8 +1170,8 @@ const embed = JSON.stringify({
         </Fragment>
 
         <Fragment slot="left">
-            {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} target="_blank">
-                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} alt={char.name} title={char.name} width="256" height="340" densities={[1.25]} />
+            {!isUnreleased && <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} target="_blank">
+                <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XL.webp`} alt={char.name} title={char.name} width="256" height="340" densities={[1.25]} />
             </a>}
             <div class="info">
                 <p class="indent">
@@ -1253,8 +1254,8 @@ const embed = JSON.stringify({
                                         const item = Object.values(itemData).find((it) => it.name === itemName);
                                         if (!item) return null;
                                         return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
-                                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
-                                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
+                                            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
+                                                <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
                                         </div>;
                                     })}
@@ -1296,8 +1297,8 @@ const embed = JSON.stringify({
 
                 {char.normalAtk && <div class="normal-attack">
                     <div class="skill-header">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} alt={char.normalAtk.name} title={char.normalAtk.name} width="64" height="64" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.normalAtk.icon}.webp`} alt={char.normalAtk.name} title={char.normalAtk.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Normal attack: {char.normalAtk.name}</h2>
@@ -1343,8 +1344,8 @@ const embed = JSON.stringify({
 
                 {char.skill && <div class="skill">
                     <div class="skill-header">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} alt={char.skill.name} title={char.skill.name} width="64" height="64" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.skill.icon}.webp`} alt={char.skill.name} title={char.skill.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Skill: {char.skill.name}</h2>
@@ -1387,8 +1388,8 @@ const embed = JSON.stringify({
 
                 {char.supportSkill && <div class="support-skill">
                     <div class="skill-header">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} alt={char.supportSkill.name} title={char.supportSkill.name} width="64" height="64" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.supportSkill.icon}.webp`} alt={char.supportSkill.name} title={char.supportSkill.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Support skill: {char.supportSkill.name}</h2>
@@ -1434,8 +1435,8 @@ const embed = JSON.stringify({
 
                 {char.ultimate && <div class="ultimate">
                     <div class="skill-header">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} alt={char.ultimate.name} title={char.ultimate.name} width="64" height="64" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/skill/${char.ultimate.icon}.webp`} alt={char.ultimate.name} title={char.ultimate.name} width="64" height="64" densities={[1.25]} />
                         </a>}
                         <div>
                             <h2>Ultimate: {char.ultimate.name}</h2>
@@ -1515,8 +1516,8 @@ const embed = JSON.stringify({
                                         const item = Object.values(itemData).find((it) => it.name === itemName);
                                         if (!item) return null;
                                         return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
-                                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
-                                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
+                                            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
+                                                <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
                                         </div>;
                                     })}
@@ -1560,8 +1561,8 @@ const embed = JSON.stringify({
                 <h2>Main core</h2>
                 {char.potential.mainCore?.length &&
                     char.potential.mainCore.map((pot) => <div class="potential-wrapper">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -1606,8 +1607,8 @@ const embed = JSON.stringify({
                 <h2>Main normal</h2>
                 {char.potential.mainNormal?.length &&
                     char.potential.mainNormal.map((pot) => <div class="potential-wrapper">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -1653,8 +1654,8 @@ const embed = JSON.stringify({
                 <h2>Common</h2>
                 {char.potential.common?.length &&
                     char.potential.common.map((pot) => <div class="potential-wrapper">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -1700,8 +1701,8 @@ const embed = JSON.stringify({
                 <h2>Support core</h2>
                 {char.potential.supportCore?.length &&
                     char.potential.supportCore.map((pot) => <div class="potential-wrapper">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -1746,8 +1747,8 @@ const embed = JSON.stringify({
                 <h2>Support normal</h2>
                 {char.potential.supportNormal?.length &&
                     char.potential.supportNormal.map((pot) => <div class="potential-wrapper">
-                        {!isUnreleased && <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} target="_blank">
-                            <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
+                        {!isUnreleased && <a href={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} target="_blank">
+                            <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/potential/${pot.id}.webp`} alt={pot.name} title={pot.name} width="120" height="153" densities={[1.25]} />
                         </a>}
                         <div class="potential" data-potential={JSON.stringify(pot)}>
                             <h3>{pot.id % 100}. {pot.name}</h3>
@@ -1860,8 +1861,8 @@ const embed = JSON.stringify({
                     <h2>Love gift</h2>
                     <div class="indent">
                         {char.loveGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
-                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
-                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
+                            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
+                                <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>
                         </div>)}
                         <p>
@@ -1879,8 +1880,8 @@ const embed = JSON.stringify({
                     <h2>Hate gift</h2>
                     <div class="indent">
                         {char.hateGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
-                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
-                                <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
+                            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
+                                <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>
                         </div>)}
                         <p>
@@ -1898,8 +1899,8 @@ const embed = JSON.stringify({
             <section id="dates" class="tab-panel" hidden>
                 <p class="small">first choice just do whatever<br /> special memory doesnt always happen, keep gambling<br /></p>
                 {char.date.map((date) => <div class="date">
-                    <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} target="_blank">
-                        <Image loading="lazy" decoding="async" src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} alt={date.name} title={date.name} width="128" height="128" densities={[1.25]} />
+                    <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} target="_blank">
+                        <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/datingeventcg/DatingSPCG_${date.id}.webp`} alt={date.name} title={date.name} width="128" height="128" densities={[1.25]} />
                     </a>
                     <div>
                         <h2>{date.name}</h2>
@@ -1929,6 +1930,9 @@ const embed = JSON.stringify({
 
     <script>
         // @ts-nocheck
+        import { escapeHtml } from '@/scripts/escapeHtml.js';
+        import { SS_ASSETS_BASE } from '@/scripts/constants.js';
+
         const char = JSON.parse(document.querySelector('.page').dataset.json);
         const itemData = JSON.parse(document.querySelector('.page').dataset.item);
         const word = JSON.parse(document.querySelector('.page').dataset.word);
@@ -1951,7 +1955,7 @@ const embed = JSON.stringify({
 
                     return `<span class="tooltip word">
                         ${wordName}
-                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
                         <div class="tooltip-text">
                             <b>${wordName}</b><br />
                             <p>${wordDesc}</p>
@@ -1970,7 +1974,7 @@ const embed = JSON.stringify({
 
                     return `<span class="tooltip word">
                         ${wordName}
-                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                        ${word[id].icon ? `<span class="tooltip-icon"><img loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
                         <div class="tooltip-text">
                             <b>${wordName}</b><br />
                             <p>${wordDesc}</p>
@@ -1984,11 +1988,7 @@ const embed = JSON.stringify({
             if (!icon) return '';
             if (icon === 'No Icon') return 'No Icon';
 
-            return `<img loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp&output=webp" alt="${tooltip.buffId ?? icon}" title="${icon}" width="26" height="36" />`;
-        }
-
-        function escapeHtml(value) {
-            return `${value}`.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+            return `<img loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/buff/${icon}.webp&output=webp" alt="${tooltip.buffId ?? icon}" title="${icon}" width="26" height="36" />`;
         }
 
         function hitDamageRows(hitDamageId) {

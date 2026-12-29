@@ -22,22 +22,11 @@ const { placeholder = 'Search...', noResultsText = 'No results found.' } = Astro
 <script>
     // @ts-nocheck
     (function () {
-        const input = document.querySelector('#search');
-        const searchTips = document.querySelector('#search-tips');
-        const grid = document.querySelector('.grid');
-        const noResults = document.querySelector('.no-results');
-        const shouldSyncQuery = !!searchTips;
-
-        const items = () => Array.from(grid.querySelectorAll('.card-item'));
-
         function getQueryFromUrl() {
-            if (!shouldSyncQuery) return '';
             return new URL(window.location.href).searchParams.get('q') || '';
         }
 
         function syncQueryToUrl(q) {
-            if (!shouldSyncQuery) return;
-
             const url = new URL(window.location.href);
             if (q) {
                 url.searchParams.set('q', q);
@@ -251,29 +240,38 @@ const { placeholder = 'Search...', noResultsText = 'No results found.' } = Astro
             return false;
         }
 
-        let timeout = null;
-        function onInput() {
-            const q = input?.value?.trim() || '';
-            if (timeout) clearTimeout(timeout);
-            timeout = setTimeout(() => {
-                let anyMatched = false;
-                items().forEach((item) => {
-                    const matched = matches(item, q);
-                    item.style.display = matched ? '' : 'none';
-                    if (matched) anyMatched = true;
-                });
-                if (noResults) noResults.hidden = anyMatched;
-            }, 150);
+        function initSearchableGrid(root) {
+            const input = root.querySelector('.search-input');
+            const grid = root.querySelector('.grid');
+            const noResults = root.querySelector('.no-results');
+            const items = () => Array.from(grid.querySelectorAll('.card-item'));
 
-            syncQueryToUrl(q);
+            let timeout = null;
+            function onInput() {
+                const q = input?.value?.trim() || '';
+                if (timeout) clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    let anyMatched = false;
+                    items().forEach((item) => {
+                        const matched = matches(item, q);
+                        item.style.display = matched ? '' : 'none';
+                        if (matched) anyMatched = true;
+                    });
+                    if (noResults) noResults.hidden = anyMatched;
+                }, 150);
+
+                syncQueryToUrl(q);
+            }
+
+            if (input) {
+                const initialQuery = getQueryFromUrl();
+                if (initialQuery) input.value = initialQuery;
+                input.addEventListener('input', onInput);
+                onInput();
+            }
         }
 
-        if (input) {
-            const initialQuery = getQueryFromUrl();
-            if (initialQuery) input.value = initialQuery;
-            input.addEventListener('input', onInput);
-            onInput();
-        }
+        document.querySelectorAll('.searchable-grid').forEach(initSearchableGrid);
     })();
 </script>
 

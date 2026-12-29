@@ -6,9 +6,10 @@ import Page from '@/components/Page.astro';
 import Icon from '@/components/Icon.astro';
 import Tabs from '@/components/Tabs.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/blitz.json';
+    const DATA_URL = `${SS_DATA_BASE}/blitz.json`;
     const data = await fetchJson(DATA_URL);
 
     return Object.keys(data).map((id) => ({
@@ -32,12 +33,12 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [{ type: 9, components: [{ type: 10, content: [`## **[${blitz.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp` } } }],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${blitz.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp` } } }],
     },
 });
 ---
 
-<Layout title={`${blitz.name} | stelladb`} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} description={`Weak: ${blitz.weakTo.join(', ')}, Resist: ${blitz.resistTo}${blitz.stat?.length ? `, Damage Per Score: ${blitz.damagePerScore?.toLocaleString('en-US')}` : ''}`} embed={embed}>
+<Layout title={`${blitz.name} | stelladb`} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} description={`Weak: ${blitz.weakTo.join(', ')}, Resist: ${blitz.resistTo}${blitz.stat?.length ? `, Damage Per Score: ${blitz.damagePerScore?.toLocaleString('en-US')}` : ''}`} embed={embed}>
     <Page data-json={JSON.stringify(blitz)}>
         <Fragment slot="header">
             <h1>{blitz.name}</h1>
@@ -48,8 +49,8 @@ const embed = JSON.stringify({
         </Fragment>
 
         <Fragment slot="left">
-            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} target="_blank">
-                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} alt={blitz.name} title={blitz.name} width="256" height="256" densities={[1.25]} />
+            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} target="_blank">
+                <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${blitz.icon}.webp`} alt={blitz.name} title={blitz.name} width="256" height="256" densities={[1.25]} />
             </a>
             <div class="info">
                 <p class="indent">
@@ -106,8 +107,8 @@ const embed = JSON.stringify({
 
                 {blitz.mechanic.map((mechanic) => <div class="mechanic">
                     <div class="mechanic-header">
-                        <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/bossrush/${mechanic.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/bossrush/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
+                        <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monsterskill/bossrush/${mechanic.icon}.webp`} target="_blank">
+                            <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monsterskill/bossrush/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
                         </a>
                         <h3>{mechanic.name}</h3>
                     </div>
@@ -122,8 +123,8 @@ const embed = JSON.stringify({
                                         icon === 'No Icon' ? (
                                             'No Icon'
                                         ) : (
-                                            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} target="_blank">
-                                                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${icon}.webp`} alt={icon} title={icon} width="26" height="36" densities={[1.25]} />
+                                            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/buff/${icon}.webp`} target="_blank">
+                                                <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/buff/${icon}.webp`} alt={icon} title={icon} width="26" height="36" densities={[1.25]} />
                                             </a>
                                         ),
                                     )

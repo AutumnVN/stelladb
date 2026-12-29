@@ -3,8 +3,9 @@
 import Tabs from '@/components/Tabs.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_DATA_BASE } from '@/scripts/constants.js';
 
-const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/emblem.json';
+const DATA_URL = `${SS_DATA_BASE}/emblem.json`;
 
 const data = await fetchJson(DATA_URL);
 

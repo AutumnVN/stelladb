@@ -4,9 +4,10 @@ import Tabs from '@/components/Tabs.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import { getNoteEntries, slugify } from '@/scripts/note.js';
+import { SS_DATA_BASE } from '@/scripts/constants.js';
 
-const CHARACTER_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/character.json';
-const DISC_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json';
+const CHARACTER_URL = `${SS_DATA_BASE}/character.json`;
+const DISC_URL = `${SS_DATA_BASE}/disc.json`;
 
 const [characterData, discData] = await Promise.all([fetchJson(CHARACTER_URL), fetchJson(DISC_URL)]);
 

@@ -2,9 +2,10 @@
 // @ts-nocheck
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { META_URL, isBBSeason, seasonName } from '@/scripts/leaderboard.js';
+import { SS_ASSETS_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const META_URL = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/meta.json';
     const meta = await fetchJson(META_URL);
     return Object.keys(meta).map((id) => ({ params: { id }, props: { meta: JSON.stringify(meta[id]) } }));
 }
@@ -12,9 +13,8 @@ export async function getStaticPaths() {
 const { params, props } = Astro;
 const id = params.id;
 const meta = JSON.parse(props.meta);
-const isBB = /^bb/.test(id);
-const season = id.match(/\d+/)?.[0];
-const name = isBB ? `Boss Blitz S${season}` : `Finale Echoing S${season}`;
+const isBB = isBBSeason(id);
+const name = seasonName(id);
 const floors = meta.floor;
 const desc = Object.values(floors)
     .map((f) => f.name)
@@ -27,12 +27,12 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [{ type: 9, components: [{ type: 10, content: [`## **[${name} Leaderboard](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp` } } }],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${name} Leaderboard](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp` } } }],
     },
 });
 ---
 
-<Layout title={`${name} Leaderboard | stelladb`} description={desc} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp`} embed={embed}>
+<Layout title={`${name} Leaderboard | stelladb`} description={desc} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp`} embed={embed}>
     <div class="lb-page">
         <div class="header">
             <h1>{name} Leaderboard</h1>
@@ -43,21 +43,18 @@ const embed = JSON.stringify({
 <script>
     // @ts-nocheck
     import { fetchJson } from '@/scripts/fetchJson.js';
-    import { CHARACTER_POTENTIAL_URL, seasonName } from '@/scripts/leaderboard.js';
+    import { CHARACTER_ID_URL, CHARACTER_POTENTIAL_URL, LEADERBOARD_BASE, META_URL, PLAYER_HEAD_URL, isBBSeason, playerIconUrl, seasonName } from '@/scripts/leaderboard.js';
     import { loadBuildPreviewData } from '@/scripts/buildPreview.js';
     import { renderTeamCards } from '@/scripts/teamModal.js';
     import { createPlayerHonorRenderer, DORM_HONOR_TITLE_URL, HONOR_CHARACTER_URL, HONOR_LANG_URL, HONOR_LEVEL_URL, HONOR_URL, TITLE_DATA_URL, TITLE_LANG_URL } from '@/scripts/playerHonor.js';
+    import { escapeHtml } from '@/scripts/escapeHtml.js';
+    import { SS_ASSETS_BASE } from '@/scripts/constants.js';
 
     const id = location.pathname.split('/').filter(Boolean).pop();
-    const SEASON_URL = `https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/${id}.json`;
-    const META_URL = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/meta.json';
-    const MESSAGE_URL = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/message.json';
-    const CHARACTER_ID_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterid.json';
-    const PLAYER_HEAD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/PlayerHead.json';
+    const SEASON_URL = `${LEADERBOARD_BASE}/${id}.json`;
+    const MESSAGE_URL = `${LEADERBOARD_BASE}/message.json`;
 
     const prevId = id.replace(/\d+$/, (n) => `${+n - 1}`);
-
-    let data;
 
     const [seasonData, characterIdData, charPotentialData, metaData, playerHeadData, honorData, honorCharacterData, honorLevelData, dormHonorTitleData, titleData, honorLang, titleLang] = await Promise.all([
         fetchJson(SEASON_URL),
@@ -359,7 +356,6 @@ const embed = JSON.stringify({
         cn: 'CN',
         all: 'ALL',
     };
-    const escapeHtml = (value) => `${value}`.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     const regionBadge = (region) => (region ? `<span class="region-badge">${regionLabels[region] || region.toUpperCase()}</span>` : '');
     const MONTH_INDEX = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
     const MESSAGE_TIME = /(?:\bby\s+)?([A-Za-z]{3})\.?\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})\s*\(UTC([+-]\d{1,2})\)/;
@@ -379,7 +375,7 @@ const embed = JSON.stringify({
 
     function playerCellHtml(entry, regionBadgeHtml = '') {
         return `
-            <img class="player-head" loading="lazy" decoding="async" src="${headIconUrl(entry.HeadIcon)}" alt="${entry.NickName}" width="48" height="48" />
+            <img class="player-head" loading="lazy" decoding="async" src="${playerIconUrl(entry.HeadIcon, playerHeadData)}" alt="${escapeHtml(entry.NickName)}" width="48" height="48" />
             <div class="player-info">
                 <div class="player-names">
                     <div class="player-name">${escapeHtml(entry.NickName)}${regionBadgeHtml}</div>
@@ -391,9 +387,8 @@ const embed = JSON.stringify({
     }
 
     const pageEl = document.querySelector('.lb-page');
-    const isBB = /^bb/.test(id);
-    const season = id.match(/\d+/)?.[0];
-    const name = isBB ? `Boss Blitz S${season}` : `Finale Echoing S${season}`;
+    const isBB = isBBSeason(id);
+    const name = seasonName(id);
     const floorData = meta.floor;
     const removedData = meta.removed || {};
     removedData.all = [...new Set(Object.entries(removedData).filter(([region]) => region !== 'all').flatMap(([, list]) => list))];
@@ -432,7 +427,7 @@ const embed = JSON.stringify({
         </div>
 
         <div class="content">
-            <div class="players tab-panel" id="player">
+            <div class="player tab-panel" id="player">
                 ${Object.keys(regionData)
                     .map((rk) => {
                         const rd = regionData[rk] || {};
@@ -451,7 +446,7 @@ const embed = JSON.stringify({
                                                         ${removedData[rk]
                                                             .map(
                                                                 (entry) => `
-                                                                ${entry}
+                                                                ${escapeHtml(entry)}
                                                                 <br />
                                                         `,
                                                             )
@@ -530,7 +525,7 @@ const embed = JSON.stringify({
                     .join('')}
             </div>
 
-            <div class="char-usage tab-panel" id="trekker" hidden>
+            <div class="trekker tab-panel" id="trekker" hidden>
                 <div class="leaderboard-header">
                     <h2>Trekker usage in top 100</h2>
                     ${
@@ -585,13 +580,13 @@ const embed = JSON.stringify({
 
                                                     <div class="col char">
                                                         <a class="char-link" href="/trekker/${item.id}">
-                                                            <img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp&output=webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
+                                                            <img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${item.id}01_XXL.webp&output=webp" alt="${item.name}" title="${item.name}" width="48" height="48" />
                                                             <div class="player-name">${item.name}</div>
                                                         </a>
                                                     </div>
 
                                                     <div class="col score" ${item.count === 1 && item.users && item.users.length === 1 ? `title="${item.users[0].id}"` : ''}>
-                                                        ${item.count === 1 && item.users && item.users.length === 1 ? `#${item.users[0].rank} ${item.users[0].name}${regionBadge(item.users[0].region)}` : item.count}
+                                                        ${item.count === 1 && item.users && item.users.length === 1 ? `#${item.users[0].rank} ${escapeHtml(item.users[0].name)}${regionBadge(item.users[0].region)}` : item.count}
                                                     </div>
                                                 </div>
                                         `,
@@ -613,7 +608,7 @@ const embed = JSON.stringify({
                 </div>
             </div>
 
-            <div class="team-usage tab-panel" id="team" hidden>
+            <div class="team tab-panel" id="team" hidden>
                 <div class="leaderboard-header">
                     <h2>Team usage in top 100</h2>
                     ${
@@ -668,7 +663,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
                                                         <div class="team-name">${item.name}</div>
                                                     </div>
@@ -676,7 +671,7 @@ const embed = JSON.stringify({
                                                     <div class="col score">
                                                         <span>${item.count}</span>
                                                         <button class="team-top" data-id="${item.topUser.id}" title="${item.topUser.id}">
-                                                            ${`#${item.topUser.rank} ${item.topUser.name}${regionBadge(item.topUser.region)}: ${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}`}
+                                                            ${`#${item.topUser.rank} ${escapeHtml(item.topUser.name)}${regionBadge(item.topUser.region)}: ${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}`}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -699,7 +694,7 @@ const embed = JSON.stringify({
                 </div>
             </div>
 
-            <div class="team-usage tab-panel" id="score" hidden>
+            <div class="team score tab-panel" id="score" hidden>
                 <div class="leaderboard-header">
                     <h2>Team score in top 100</h2>
                     ${
@@ -754,7 +749,7 @@ const embed = JSON.stringify({
 
                                                     <div class="col team">
                                                         <div class="team-icons">
-                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
+                                                            ${item.members.map((id) => `<img class="char-icon" loading="lazy" decoding="async" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${id}01_XXL.webp&output=webp" alt="${characterIdData[id]}" title="${characterIdData[id]}" width="48" height="48" />`).join('')}
                                                         </div>
 
                                                         <div class="team-name">${item.name}</div>
@@ -763,7 +758,7 @@ const embed = JSON.stringify({
                                                     <div class="col score">
                                                         <span>${!isBB ? `${(Math.abs(item.topUser.teamScore) / 1000).toLocaleString('en-US')}s` : item.topUser.teamScore.toLocaleString('en-US')}</span>
                                                         <button class="team-top" data-id="${item.topUser.id}" title="${item.topUser.id}">
-                                                            ${`#${item.topUser.rank} ${item.topUser.name}${regionBadge(item.topUser.region)}`}
+                                                            ${`#${item.topUser.rank} ${escapeHtml(item.topUser.name)}${regionBadge(item.topUser.region)}`}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -860,13 +855,6 @@ const embed = JSON.stringify({
         return relativeTime;
     }
 
-    function headIconUrl(icon) {
-        const iconPath = playerHeadData[icon]?.Icon;
-        if (!iconPath) return '';
-        const [, folder, file] = iconPath.split('/');
-        return `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp&output=webp`;
-    }
-
     let modalRequest = 0;
 
     async function openModal(entry) {
@@ -874,11 +862,11 @@ const embed = JSON.stringify({
         const modalContent = document.querySelector('#team-modal-content');
         const request = ++modalRequest;
 
-        const playerHeadUrl = headIconUrl(entry.HeadIcon);
+        const playerHeadUrl = playerIconUrl(entry.HeadIcon, playerHeadData);
         const headingHtml = `
             <a class="modal-heading" href="/player/${entry.Id}" title="View player profile">
-                ${playerHeadUrl ? `<img class="player-head modal-player-head" src="${playerHeadUrl}" alt="${entry.NickName}" width="48" height="48">` : ''}
-                <div>${entry.NickName}${regionBadge(entry.Region)} • Rank: ${entry.Rank}</div>
+                ${playerHeadUrl ? `<img class="player-head modal-player-head" src="${playerHeadUrl}" alt="${escapeHtml(entry.NickName)}" width="48" height="48">` : ''}
+                <div>${escapeHtml(entry.NickName)}${regionBadge(entry.Region)} • Rank: ${entry.Rank}</div>
             </a>
         `;
 
@@ -911,13 +899,13 @@ const embed = JSON.stringify({
             return usersList
                 .map((u) => {
                     const entry = (regionData.Rank || []).find((e) => String(e.Id) === String(u.id)) || (regionData.Self && String(regionData.Self.Id) === String(u.id) ? regionData.Self : null);
-                    const dataEntry = entry ? `data-entry='${JSON.stringify(entry).replace(/'/g, '&apos;')}'` : '';
+                    const dataEntry = entry ? `data-entry='${escapeHtml(JSON.stringify(entry))}'` : '';
                     const scoreText = !isBB ? `${(Math.abs(u.teamScore) / 1000).toLocaleString('en-US')}s` : (u.teamScore || 0).toLocaleString('en-US');
                     return `
                         <div class="modal-team-item" tabindex="0" ${dataEntry}>
                             <div class="modal-team-item-rank">${u.rank}</div>
-                            <img class="modal-team-item-icon" src="${headIconUrl(entry?.HeadIcon)}" alt="${u.name || ''}" width="40" height="40">
-                            <div class="modal-team-item-name" title="${u.id}">${u.name}${regionBadge(u.region)}</div>
+                            <img class="modal-team-item-icon" src="${playerIconUrl(entry?.HeadIcon, playerHeadData)}" alt="${escapeHtml(u.name)}" width="40" height="40">
+                            <div class="modal-team-item-name" title="${u.id}">${escapeHtml(u.name)}${regionBadge(u.region)}</div>
                             <div class="modal-team-item-score">${scoreText}</div>
                         </div>
                     `;
@@ -944,7 +932,7 @@ const embed = JSON.stringify({
                 .map(([key, count]) => {
                     const prefix = key[0];
                     const id = key.slice(1);
-                    const iconUrl = prefix === 'p' ? `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${id}.webp&output=webp` : `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${id.slice(2)}.webp&output=webp`;
+                    const iconUrl = prefix === 'p' ? `https://wsrv.nl/?url=${SS_ASSETS_BASE}/potential/${id}.webp&output=webp` : `https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${id.slice(2)}.webp&output=webp`;
                     return `
                         <div class="modal-grid-item" data-key="${key}" data-prefix="${prefix}" data-char-id="${prefix === 'p' ? getCharIdFromPotentialKey(key) : ''}" data-level-range="${levelRange}">
                             ${
@@ -982,18 +970,18 @@ const embed = JSON.stringify({
 
         modalContent.innerHTML = `
             <div class="modal-heading">
-                <div>${item.name} (${item.count}) <div id="potential-filter-indicator" class="potential-filter-indicator" hidden></div></div>
+                <div>${escapeHtml(item.name)} (${item.count}) <div id="potential-filter-indicator" class="potential-filter-indicator" hidden></div></div>
 
                 <div class="modal-tabs-wrapper">
                     <div class="modal-tabs">
-                        <button class="modal-tab active" data-tab="players">Player</button>
+                        <button class="modal-tab active" data-tab="player">Player</button>
                         <button class="modal-tab" data-tab="potential">Potential</button>
                         <button class="modal-tab" data-tab="disc">Disc</button>
                     </div>
                 </div>
             </div>
 
-            <div class="modal-panel" data-panel="players">
+            <div class="modal-panel" data-panel="player">
                 <div class="modal-team-list">${rowsHtml}</div>
             </div>
 
@@ -1006,7 +994,7 @@ const embed = JSON.stringify({
                             <div class="modal-potential-section">
                                 <div class="modal-section-top">
                                     <a class="modal-section-header" href="/trekker/${charId}">
-                                        <img class="char-icon" src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${charId}01_XXL.webp&output=webp" alt="${charName}" width="32" height="32" />
+                                        <img class="char-icon" src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${charId}01_XXL.webp&output=webp" alt="${charName}" width="32" height="32" />
                                         <span>${charName}</span>
                                     </a>
                                     <div class="modal-grid-tabs">
@@ -1038,12 +1026,12 @@ const embed = JSON.stringify({
                 <div class="modal-grid-header">
                     <div></div>
                     <div class="modal-grid-tabs">
-                        <button class="modal-grid-tab active" data-tab="split">Main / Support</button>
+                        <button class="modal-grid-tab active" data-tab="main-support">Main / Support</button>
                         <button class="modal-grid-tab" data-tab="all">All</button>
                     </div>
                 </div>
 
-                <div class="modal-grid-panel" data-panel="split">
+                <div class="modal-grid-panel" data-panel="main-support">
                     <div class="modal-disc-sections">
                         <div class="modal-disc-section">
                             <div class="modal-section-header-disc">Main</div>
@@ -1137,8 +1125,8 @@ const embed = JSON.stringify({
                 renderPlayers(filtered);
             }
 
-            const playersTab = modalContent.querySelector('.modal-tab[data-tab="players"]');
-            if (playersTab) playersTab.click();
+            const playerTab = modalContent.querySelector('.modal-tab[data-tab="player"]');
+            if (playerTab) playerTab.click();
         });
 
         modalClose.addEventListener('click', closeModal);
@@ -1694,7 +1682,7 @@ const embed = JSON.stringify({
             width: 100%;
         }
 
-        .players button {
+        .player button {
             display: block;
             cursor: pointer;
             margin: 0 auto;
@@ -1703,13 +1691,13 @@ const embed = JSON.stringify({
             padding: 0;
         }
 
-        .players .grid-row:hover {
+        .player .grid-row:hover {
             cursor: pointer;
             background: var(--bg2);
         }
 
-        .char-usage .usage-grid .grid-header,
-        .char-usage .usage-grid .grid-row {
+        .trekker .usage-grid .grid-header,
+        .trekker .usage-grid .grid-row {
             display: grid;
             grid-template-columns: 100px 1fr 220px;
             align-items: center;
@@ -1718,35 +1706,35 @@ const embed = JSON.stringify({
             padding: 0.6rem 1rem;
         }
 
-        .char-usage .grid-header .col.char {
+        .trekker .grid-header .col.char {
             justify-content: center;
             text-align: center;
         }
 
-        .char-usage .grid-row .col.char {
+        .trekker .grid-row .col.char {
             margin: 0 auto;
             width: 290px;
         }
 
-        .char-usage .grid-header {
+        .trekker .grid-header {
             color: var(--muted);
             font-weight: 600;
             font-size: 0.8rem;
             text-transform: uppercase;
         }
 
-        .char-usage .grid-row .rank-num {
+        .trekker .grid-row .rank-num {
             font-weight: 700;
             font-size: 1.75rem;
         }
 
-        .char-usage .col.char {
+        .trekker .col.char {
             display: flex;
             align-items: center;
             gap: 0.75rem;
         }
 
-        .char-usage .char-icon {
+        .trekker .char-icon {
             border-radius: 4px;
             background: var(--bg2);
             width: 48px;
@@ -1754,27 +1742,27 @@ const embed = JSON.stringify({
             object-fit: cover;
         }
 
-        .char-usage .col.score {
+        .trekker .col.score {
             font-weight: 700;
             text-align: center;
         }
 
-        .char-usage .char-link {
+        .trekker .char-link {
             display: flex;
             align-items: center;
             gap: 0.75rem;
             color: inherit;
         }
 
-        .team-usage .usage-grid .grid-header {
+        .team .usage-grid .grid-header {
             color: var(--muted);
             font-weight: 600;
             font-size: 0.8rem;
             text-transform: uppercase;
         }
 
-        .team-usage .usage-grid .grid-header,
-        .team-usage .usage-grid .grid-row {
+        .team .usage-grid .grid-header,
+        .team .usage-grid .grid-row {
             display: grid;
             grid-template-columns: 100px 1fr 220px;
             align-items: center;
@@ -1783,29 +1771,29 @@ const embed = JSON.stringify({
             padding: 0.6rem 1rem;
         }
 
-        .team-usage .usage-grid .grid-row:hover {
+        .team .usage-grid .grid-row:hover {
             cursor: pointer;
             background: var(--bg2);
         }
 
-        .team-usage .grid-header .col.team {
+        .team .grid-header .col.team {
             justify-content: center;
             text-align: center;
         }
 
-        .team-usage .col.team {
+        .team .col.team {
             display: flex;
             align-items: center;
             gap: 0.75rem;
         }
 
-        .team-usage .team-icons {
+        .team .team-icons {
             display: flex;
             align-items: center;
             gap: 0.25rem;
         }
 
-        .team-usage img {
+        .team img {
             border-radius: 4px;
             background: var(--bg2);
             width: 48px;
@@ -1813,16 +1801,16 @@ const embed = JSON.stringify({
             object-fit: cover;
         }
 
-        .team-usage .team-name {
+        .team .team-name {
             font-weight: 600;
         }
 
-        .team-usage .col.score {
+        .team .col.score {
             font-weight: 700;
             text-align: center;
         }
 
-        .team-usage button {
+        .team button {
             display: block;
             cursor: pointer;
             margin: 0 auto;
@@ -1831,29 +1819,29 @@ const embed = JSON.stringify({
             padding: 0;
         }
 
-        .team-usage .team-top {
+        .team .team-top {
             color: var(--muted);
             font-weight: 400;
             font-size: 0.85rem;
             line-height: 1.1rem;
         }
 
-        .team-usage .team-top:hover {
+        .team .team-top:hover {
             color: var(--text);
         }
 
         @media (width < 800px) {
-            .char-usage .usage-grid .grid-header,
-            .char-usage .usage-grid .grid-row {
+            .trekker .usage-grid .grid-header,
+            .trekker .usage-grid .grid-row {
                 grid-template-columns: 56px 1fr 220px;
             }
 
-            .char-usage .grid-row .col.char {
+            .trekker .grid-row .col.char {
                 margin: 0 !important;
                 width: auto !important;
             }
 
-            .team-usage .grid-row .col.team {
+            .team .grid-row .col.team {
                 flex-direction: column;
                 gap: 0.25rem;
                 color: var(--muted);

@@ -4,19 +4,19 @@ import Card from '@/components/Card.astro';
 import SearchableGrid from '@/components/SearchableGrid.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { META_URL, isBBSeason, seasonName } from '@/scripts/leaderboard.js';
+import { SS_ASSETS_BASE } from '@/scripts/constants.js';
 
-const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/meta.json';
-
-const data = await fetchJson(DATA_URL);
+const data = await fetchJson(META_URL);
 ---
 
 <Layout title="Leaderboard | stelladb" pagefindIgnore={true}>
     <SearchableGrid placeholder="Search leaderboard by id/name/season/boss" noResultsText="No leaderboard found.">
-        {Object.entries(data).map(([id, data]) => {
-            const isBB = /^bb/.test(id);
+        {Object.entries(data).map(([id, entry]) => {
+            const isBB = isBBSeason(id);
             const season = id.match(/\d+/)?.[0];
-            const name = isBB ? `Boss Blitz S${season}` : `Finale Echoing S${season}`;
-            const floors = data.floor;
+            const name = seasonName(id);
+            const floors = entry.floor;
             const firstIcon = Object.values(floors)[0]?.icon;
 
             return <div
@@ -34,7 +34,7 @@ const data = await fetchJson(DATA_URL);
                     desc={Object.values(floors)
                         .map((f) => f.name)
                         .join(', ')}
-                    image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp`}
+                    image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/${isBB ? 'mapchallenge' : 'monster'}/${firstIcon}.webp`}
                     inset={-30}
                 />
             </div>;

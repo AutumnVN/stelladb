@@ -1,12 +1,14 @@
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
+import { escapeHtml } from '@/scripts/escapeHtml.js';
 
 export const BUILD_DATA_URLS = {
-    charCfg: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json',
-    characterData: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterlite.json',
-    word: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/word.json',
-    discData: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json',
-    noteCfg: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/SubNoteSkill.json',
-    noteLang: 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/language/en_US/SubNoteSkill.json',
+    charCfg: `${SS_DATA_BASE}/EN/bin/CharPotential.json`,
+    characterData: `${SS_DATA_BASE}/characterlite.json`,
+    word: `${SS_DATA_BASE}/word.json`,
+    discData: `${SS_DATA_BASE}/disc.json`,
+    noteCfg: `${SS_DATA_BASE}/EN/bin/SubNoteSkill.json`,
+    noteLang: `${SS_DATA_BASE}/EN/language/en_US/SubNoteSkill.json`,
 };
 
 export async function fetchBuildPreviewData() {
@@ -35,10 +37,6 @@ function findPotentialDef(charObj, id) {
     return null;
 }
 
-function escapeHtml(value) {
-    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-}
-
 function sortPots(pots) {
     if (!pots || !pots.length) return [];
     const arr = Array.from(pots);
@@ -65,7 +63,7 @@ function formatDesc(desc, word) {
 
         return `<span class="word">
                 ${wordName}
-                ${word[id].icon ? `<span class="tooltip-icon"><img src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
+                ${word[id].icon ? `<span class="tooltip-icon"><img src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/zzzother/${word[id].icon}.webp&output=webp" alt="${wordName}" title="${wordName}"/></span>` : ''}
             </span>`;
     }
 
@@ -163,8 +161,8 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     const fit = Math.min(1, maxWidth / overallW);
     const n = (value) => Math.round(value * fit * 100) / 100;
     const px = (value) => `${n(value)}px`;
-    const preferBgUrl = 'https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp&output=webp';
-    const preferHeartUrl = 'https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp&output=webp';
+    const preferBgUrl = 'https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp&output=webp';
+    const preferHeartUrl = 'https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp&output=webp';
 
     let html = '';
 
@@ -179,7 +177,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         if (!c) continue;
 
         const char = characterData[c.CharId];
-        const charImg = char ? `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp&output=webp` : null;
+        const charImg = char ? `https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp&output=webp` : null;
 
         const scale = 1.1;
         const scaledW = Math.round(imgW * scale);
@@ -208,7 +206,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         for (let k = 0; k < potentials.length; k++) {
             const p = potentials[k];
             const potDef = findPotentialDef(char, p.Id);
-            const potImg = `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp&output=webp`;
+            const potImg = `https://wsrv.nl/?url=${SS_ASSETS_BASE}/potential/${p.Id}.webp&output=webp`;
             const potName = String(potDef.name).replace(/</g, '&lt;');
 
             html += `<span class="tooltip small" style="display:inline-block;width:${px(imgW)};height:${px(imgH)};vertical-align:top;margin-left:${px(padding)};position:relative;">`;
@@ -254,7 +252,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
     }
 
     if (hasHarmony) {
-        const discImgUrl = (discId) => `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp&output=webp`;
+        const discImgUrl = (discId) => `https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp&output=webp`;
 
         html += `<div style="margin-top:${px(12)};width:${px(layoutW)};max-width:100%;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:1fr ${px(discRowW)} 1fr;align-items:start;">`;
 
@@ -297,7 +295,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
                 const name = escapeHtml(noteLang[cfg.Name] ?? cfg.Name);
                 const brief = escapeHtml(noteLang[cfg.BriefDesc] ?? cfg.BriefDesc);
                 html += `<div class="tooltip" style="display:flex;align-items:center;gap:${px(8)};flex:none;width:${px(noteItemW)};">`;
-                html += `<img src="https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp&output=webp" alt="${name}" width="${noteSize}" height="${noteSize}" style="object-fit:cover;display:block;width:${px(noteSize)};height:${px(noteSize)};" />`;
+                html += `<img src="https://wsrv.nl/?url=${SS_ASSETS_BASE}/export/assets/assetbundles/icon/note/note_${note.id}_S.webp&output=webp" alt="${name}" width="${noteSize}" height="${noteSize}" style="object-fit:cover;display:block;width:${px(noteSize)};height:${px(noteSize)};" />`;
                 html += `<span style="color:var(--muted);font-size:${px(22)};line-height:1;">${note.count}</span>`;
                 html += `<div class="tooltip-text" style="position:fixed;z-index:727;">`;
                 html += `<b style="display:block;margin-bottom:6px">${name}</b>`;

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { SS_ASSETS_BASE } from '@/scripts/constants.js';
 
 const STORAGE_KEY = 'stelladb:gacha';
 const REGION_ORDER = ['en', 'jp', 'kr', 'tw', 'cn', 'cn_bilibili'];
@@ -14,8 +15,8 @@ const PITY_CATEGORIES = [
     { storageId: 6, storageKey: 'CharacterCardRewardPool', label: 'Anniversary', threshold: 160, rateUp: false },
 ];
 const CDN_IMAGE = 'https://wsrv.nl/?url=';
-const ASSETS = `${CDN_IMAGE}https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles`;
-const BANNER_ASSETS = `${CDN_IMAGE}https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles_en`;
+const ASSETS = `${CDN_IMAGE}${SS_ASSETS_BASE}/export/assets/assetbundles`;
+const BANNER_ASSETS = `${CDN_IMAGE}${SS_ASSETS_BASE}/export/assets/assetbundles_en`;
 const DATE_FMT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const TIME_FMT = new Intl.DateTimeFormat('en-US', {
     month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -180,7 +181,6 @@ function updateStorageFilterUi() {
     for (const row of els.storages.querySelectorAll('[data-storage]')) {
         const active = filters.storages.includes(row.dataset.storage);
         row.classList.toggle('active', active);
-        row.setAttribute('aria-pressed', String(active));
     }
     els.storageClear.hidden = !filters.storages.length;
 }
@@ -277,7 +277,7 @@ function renderStorages(data) {
         const ssr = number(storage.byRarity?.SSR);
         const id = String(storage.id);
         const active = filters.storages.includes(id);
-        return `<button type="button" class="storage-row${active ? ' active' : ''}" data-storage="${escAttr(id)}" aria-pressed="${active}" title="${escAttr(`${formatNumber(pulls)} pulls · ${formatNumber(ssr)} ${rarityLabel('SSR')}`)}">
+        return `<button type="button" class="storage-row${active ? ' active' : ''}" data-storage="${escAttr(id)}" title="${escAttr(`${formatNumber(pulls)} pulls · ${formatNumber(ssr)} ${rarityLabel('SSR')}`)}">
             <span class="storage-label"><span>${esc(name)}</span></span>
             <span class="chart-track"><span class="chart-fill" style="width:${(pulls / max) * 100}%;background:var(--green)"></span></span>
             <span class="storage-value">${pulls ? `<b>${formatNumber(pulls)}</b>` : ''}</span>

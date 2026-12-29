@@ -4,9 +4,10 @@ import Card from '@/components/Card.astro';
 import SearchableGrid from '@/components/SearchableGrid.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/cata.json';
+    const DATA_URL = `${SS_DATA_BASE}/cata.json`;
     const data = await fetchJson(DATA_URL);
 
     return Object.keys(data).flatMap((groupId) =>
@@ -40,15 +41,15 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [{ type: 9, components: [{ type: 10, content: [`## **[${diff.name} ${zone.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: boss ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp` } } }],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${diff.name} ${zone.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: boss ? `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp` } } }],
     },
 });
 ---
 
-<Layout title={`${diff.name} ${zone.name} | stelladb`} image={boss ? `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} description={`Weak: ${(zone.weakTo || []).join(', ') || 'None'}`} pagefindIgnore={true} embed={embed}>
+<Layout title={`${diff.name} ${zone.name} | stelladb`} image={boss ? `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${boss.icon}.webp` : `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} description={`Weak: ${(zone.weakTo || []).join(', ') || 'None'}`} pagefindIgnore={true} embed={embed}>
     <SearchableGrid placeholder={`Search ${diff.name} monsters by id/name/weakto/resistto`} noResultsText="No cataclysm monster found.">
         {zone.monster.map((monster, id) => <div class="card-item" data-id={id} data-name={monster.name} data-weakto={monster.weakTo.join(', ')} data-resistto={monster.resistTo}>
-            <Card href={`/cata/${groupId}/${diffId}/${zoneId}/${id}`} name={monster.name} weak={monster.weakTo} resist={monster.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${monster.icon}.webp`} inset={-30} charClass={monster.type !== 'Normal' && monster.type} />
+            <Card href={`/cata/${groupId}/${diffId}/${zoneId}/${id}`} name={monster.name} weak={monster.weakTo} resist={monster.resistTo} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${monster.icon}.webp`} inset={-30} charClass={monster.type !== 'Normal' && monster.type} />
         </div>)}
     </SearchableGrid>
 </Layout>

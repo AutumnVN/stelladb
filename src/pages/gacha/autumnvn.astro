@@ -2,8 +2,9 @@
 // @ts-nocheck
 import Layout from '@/layouts/Layout.astro';
 import Gacha from '@/components/Gacha.astro';
+import { SS_LEADERBOARD_BASE } from '@/scripts/constants.js';
 ---
 
 <Layout title="AutumnVN's Pull Tracker | stelladb" pagefindIgnore={true}>
-    <Gacha demoUrl="https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main/gacha.json" heading="AutumnVN's Pull Tracker" />
+    <Gacha demoUrl={`${SS_LEADERBOARD_BASE}/gacha.json`} heading="AutumnVN's Pull Tracker" />
 </Layout>

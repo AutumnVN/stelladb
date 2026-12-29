@@ -1,22 +1,23 @@
-const SS_DATA_BASE = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
+import { escapeHtml } from '@/scripts/escapeHtml.js';
 
-export const HONOR_URL = `${SS_DATA_BASE}/bin/Honor.json`;
-export const HONOR_CHARACTER_URL = `${SS_DATA_BASE}/bin/HonorCharacter.json`;
-export const HONOR_LEVEL_URL = `${SS_DATA_BASE}/bin/HonorLevel.json`;
-export const DORM_HONOR_TITLE_URL = `${SS_DATA_BASE}/bin/DormHonorTitle.json`;
-export const TITLE_DATA_URL = `${SS_DATA_BASE}/bin/Title.json`;
-export const HONOR_LANG_URL = `${SS_DATA_BASE}/language/en_US/Honor.json`;
-export const TITLE_LANG_URL = `${SS_DATA_BASE}/language/en_US/Title.json`;
+const SS_DATA_EN_BASE = `${SS_DATA_BASE}/EN`;
 
-const HONOR_ASSET_BASE = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets';
+export const HONOR_URL = `${SS_DATA_EN_BASE}/bin/Honor.json`;
+export const HONOR_CHARACTER_URL = `${SS_DATA_EN_BASE}/bin/HonorCharacter.json`;
+export const HONOR_LEVEL_URL = `${SS_DATA_EN_BASE}/bin/HonorLevel.json`;
+export const DORM_HONOR_TITLE_URL = `${SS_DATA_EN_BASE}/bin/DormHonorTitle.json`;
+export const TITLE_DATA_URL = `${SS_DATA_EN_BASE}/bin/Title.json`;
+export const HONOR_LANG_URL = `${SS_DATA_EN_BASE}/language/en_US/Honor.json`;
+export const TITLE_LANG_URL = `${SS_DATA_EN_BASE}/language/en_US/Title.json`;
+
+const HONOR_ASSET_BASE = `${SS_ASSETS_BASE}/export/assets`;
 const HONOR_CDN = 'https://wsrv.nl/?url=';
 const HONOR_STAR_SPRITE = { 1: 'zs_honor_level_0', 2: 'zs_honor_level_2', 3: 'zs_honor_level_1', 4: 'zs_honor_level_4', 5: 'zs_honor_level_3', 6: 'zs_honor_level_5', 75: 'zs_honor_level_74', 99: 'zs_honor_level_100' };
 const HONOR_STAR_LEFT = {
     big: [12.299, 19.339, 26.063, 32.787, 39.626],
     small: [6.105, 20.349, 33.953, 47.558, 61.395],
 };
-
-const escapeHtml = (value) => `${value}`.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 function honorBgUrl(path, localized) {
     const file = path.split('/').pop();

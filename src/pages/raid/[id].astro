@@ -6,9 +6,10 @@ import Icon from '@/components/Icon.astro';
 import Tabs from '@/components/Tabs.astro';
 import { Image } from 'astro:assets';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/raid.json';
+    const DATA_URL = `${SS_DATA_BASE}/raid.json`;
     const data = await fetchJson(DATA_URL);
 
     return Object.keys(data).map((id) => ({
@@ -32,12 +33,12 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [{ type: 9, components: [{ type: 10, content: [`## **[${raid.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icon}.webp` } } }],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${raid.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icon}.webp` } } }],
     },
 });
 ---
 
-<Layout title={`${raid.name} | stelladb`} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} description={`Weak: ${raid.weakTo.join(', ')}, Resist: ${raid.resistTo}, Last diff HP: ${raid.diff[raid.diff.length - 1].stat[0][0].HP.toLocaleString('en-US')}`} embed={embed}>
+<Layout title={`${raid.name} | stelladb`} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} description={`Weak: ${raid.weakTo.join(', ')}, Resist: ${raid.resistTo}, Last diff HP: ${raid.diff[raid.diff.length - 1].stat[0][0].HP.toLocaleString('en-US')}`} embed={embed}>
     <Page data-json={JSON.stringify(raid)}>
         <Fragment slot="header">
             <h1>{raid.name}</h1>
@@ -48,8 +49,8 @@ const embed = JSON.stringify({
         </Fragment>
 
         <Fragment slot="left">
-            <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} target="_blank">
-                <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} alt={raid.name} title={raid.name} width="256" height="256" densities={[1.25]} />
+            <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} target="_blank">
+                <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} alt={raid.name} title={raid.name} width="256" height="256" densities={[1.25]} />
             </a>
             <div class="info">
                 <p class="indent">
@@ -121,7 +122,7 @@ const embed = JSON.stringify({
                             {raid.effects.map((effect) => {
                                 const isAddAttr = Boolean(effect.addAttrType);
                                 const label = isAddAttr ? effect.addAttrType : effect.effectType;
-                                const buffIconUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/buff/${effect.buffIcon}.webp`;
+                                const buffIconUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/buff/${effect.buffIcon}.webp`;
                                 return <div class="small">
                                     {label && <p>
                                         {isAddAttr ? 'AddAttr' : 'Effect'}: {label}{' '}
@@ -186,8 +187,8 @@ const embed = JSON.stringify({
                 ) : null}
                 {raid.mechanic.map((mechanic) => <div class="mechanic">
                     <div class="mechanic-header">
-                        <a href={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/jointdrill/${mechanic.icon}.webp`} target="_blank">
-                            <Image src={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monsterskill/jointdrill/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
+                        <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monsterskill/jointdrill/${mechanic.icon}.webp`} target="_blank">
+                            <Image src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monsterskill/jointdrill/${mechanic.icon}.webp`} alt={mechanic.name} title={mechanic.name} width="64" height="64" densities={[1.25]} />
                         </a>
                         <h3>{mechanic.name}</h3>
                     </div>
@@ -199,6 +200,7 @@ const embed = JSON.stringify({
 
     <script>
         // @ts-nocheck
+        import { SS_ASSETS_BASE } from '@/scripts/constants.js';
         const raid = JSON.parse(document.querySelector('.page').dataset.json);
 
         const difficultyInput = document.querySelector('#difficulty');
@@ -242,7 +244,7 @@ const embed = JSON.stringify({
                 bookStats.innerHTML = `${Object.entries(raid.diff[difficulty].bookStat)
                     .map(([stat, value]) => `${stat}: ${value.toLocaleString('en-US')}${stat === 'DEF' ? ` (${Math.round(((value * 40) / (value * 32 + 24000)) * 100 * 100) / 100}%)` : ''}<br />`)
                     .join('')}`;
-            if (raid.icons) icon.src = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icons[boss - 1]}.webp`;
+            if (raid.icons) icon.src = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icons[boss - 1]}.webp`;
         }
     </script>
 </Layout>

@@ -4,8 +4,9 @@ import Card from '@/components/Card.astro';
 import SearchableGrid from '@/components/SearchableGrid.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
-const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/raid.json';
+const DATA_URL = `${SS_DATA_BASE}/raid.json`;
 
 const data = await fetchJson(DATA_URL);
 ---
@@ -13,7 +14,7 @@ const data = await fetchJson(DATA_URL);
 <Layout title="Raid | stelladb" pagefindIgnore={true}>
     <SearchableGrid placeholder="Search bosses by id/name/season/weakto/resistto" noResultsText="No boss found.">
         {Object.entries(data).map(([id, raid]) => <div class="card-item" data-id={id} data-name={`${raid.name} S${raid.season}`} data-season={raid.season} data-weakto={raid.weakTo.join(', ')} data-resistto={raid.resistTo}>
-            <Card href={`/raid/${id}`} name={raid.name} weak={raid.weakTo} resist={raid.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} inset={-30} />
+            <Card href={`/raid/${id}`} name={raid.name} weak={raid.weakTo} resist={raid.resistTo} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/monster/${raid.icon}.webp`} inset={-30} />
         </div>)}
     </SearchableGrid>
 </Layout>
@@ -21,14 +22,13 @@ const data = await fetchJson(DATA_URL);
 <script>
     // @ts-nocheck
     import { fetchJson } from '@/scripts/fetchJson.js';
+    import { SS_DATA_BASE } from '@/scripts/constants.js';
 
-    const ACTIVITY_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/Activity.json';
+    const ACTIVITY_URL = `${SS_DATA_BASE}/EN/bin/Activity.json`;
     const activity = await fetchJson(ACTIVITY_URL);
     const raidActivity = Object.values(activity).filter((act) => act.ActivityType === 7);
     const currentRaid = raidActivity.filter((raid) => Date.now() >= new Date(raid.StartTime) && Date.now() <= new Date(raid.EndTime))[0];
     const upcomingRaids = raidActivity.filter((raid) => Date.now() < new Date(raid.StartTime));
-    console.log('currentRaid', currentRaid);
-    console.log('upcomingRaids', upcomingRaids);
     const cardItems = document.querySelectorAll('.card-item');
 
     cardItems.forEach((cardItem) => {

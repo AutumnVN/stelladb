@@ -4,6 +4,7 @@ import { unpackBuildData } from '@/scripts/potentialPack.js';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import wasmModule from '@/scripts/resvg.wasm?module';
 import { Buffer } from 'buffer';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export const prerender = false;
 
@@ -19,12 +20,12 @@ export async function initWasmOnce() {
     }
 }
 
-const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
-const DISC_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/disc.json';
-const NOTE_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/SubNoteSkill.json';
-const NOTE_LANG_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/language/en_US/SubNoteSkill.json';
-const PREFER_BG_URL = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp';
-const PREFER_HEART_URL = 'https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp';
+const DATA_URL = `${SS_DATA_BASE}/EN/bin/CharPotential.json`;
+const DISC_URL = `${SS_DATA_BASE}/disc.json`;
+const NOTE_URL = `${SS_DATA_BASE}/EN/bin/SubNoteSkill.json`;
+const NOTE_LANG_URL = `${SS_DATA_BASE}/EN/language/en_US/SubNoteSkill.json`;
+const PREFER_BG_URL = `${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_03.webp`;
+const PREFER_HEART_URL = `${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commonex/template/icon_common_rec_icon_02.webp`;
 
 export async function GET({ params, request }) {
     const id = Array.isArray(params.id) ? params.id.join('/') : params.id;
@@ -125,10 +126,10 @@ export async function GET({ params, request }) {
     for (let i = 0; i < cells.length; i++) {
         const c = cells[i];
         if (!c) continue;
-        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`);
+        imageUrls.add(`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`);
         const potentials = sortPots(c.Potentials || []);
         for (const p of potentials) {
-            imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`);
+            imageUrls.add(`${SS_ASSETS_BASE}/potential/${p.Id}.webp`);
         }
         if (potentials.some((p) => p.Prefer)) {
             imageUrls.add(PREFER_BG_URL);
@@ -137,10 +138,10 @@ export async function GET({ params, request }) {
     }
     for (const discId of preset.discs) {
         if (discId === 0) continue;
-        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`);
+        imageUrls.add(`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`);
     }
     for (const note of noteEntries) {
-        imageUrls.add(`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`);
+        imageUrls.add(`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`);
     }
 
     const urlToData = {};
@@ -179,7 +180,7 @@ export async function GET({ params, request }) {
         const y0 = row * cellH;
         if (!c) continue;
 
-        const charUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`;
+        const charUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/head/head_${c.CharId}01_XL.webp`;
         const charImg = urlToData[charUrl] || charUrl;
 
         const scale = 1.1;
@@ -195,7 +196,7 @@ export async function GET({ params, request }) {
         const potentials = sortPots(c.Potentials || []);
         for (let k = 0; k < potentials.length; k++) {
             const p = potentials[k];
-            const potUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/potential/${p.Id}.webp`;
+            const potUrl = `${SS_ASSETS_BASE}/potential/${p.Id}.webp`;
             const potImg = urlToData[potUrl] || potUrl;
             const px = x0 + (imgW + padding) * (k + 1);
             const py = y0;
@@ -220,14 +221,14 @@ export async function GET({ params, request }) {
     if (hasDiscs) {
         let discX = discStartX;
         for (const discId of mainDiscs) {
-            const discUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+            const discUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
             const discImg = urlToData[discUrl] || discUrl;
             svg += `<image href="${discImg}" x="${discX}" y="${discY}" width="${discSize}" height="${discSize}" preserveAspectRatio="xMidYMid slice"/>`;
             discX += discSize + discGap;
         }
         if (mainDiscs.length && supportDiscs.length) discX += discGroupGap - discGap;
         for (const discId of supportDiscs) {
-            const discUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
+            const discUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/outfit/outfit_${String(discId).replace(/^.{2}/, '')}.webp`;
             const discImg = urlToData[discUrl] || discUrl;
             svg += `<image href="${discImg}" x="${discX}" y="${discY}" width="${discSize}" height="${discSize}" preserveAspectRatio="xMidYMid slice"/>`;
             discX += discSize + discGap;
@@ -238,7 +239,7 @@ export async function GET({ params, request }) {
         const ff = embeddedFontStyle ? "'MiSansLatin-Semibold', sans-serif" : 'sans-serif';
         for (let i = 0; i < noteEntries.length; i++) {
             const note = noteEntries[i];
-            const noteUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`;
+            const noteUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/note/note_${note.id}_S.webp`;
             const noteImg = urlToData[noteUrl] || noteUrl;
             const nx = noteStartX + i * (noteItemW + noteGap);
             svg += `<image href="${noteImg}" x="${nx}" y="${noteY}" width="${noteSize}" height="${noteSize}" preserveAspectRatio="xMidYMid slice"/>`;

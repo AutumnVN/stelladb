@@ -4,9 +4,10 @@ import Card from '@/components/Card.astro';
 import SearchableGrid from '@/components/SearchableGrid.astro';
 import Layout from '@/layouts/Layout.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
-    const DATA_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/cata.json';
+    const DATA_URL = `${SS_DATA_BASE}/cata.json`;
     const data = await fetchJson(DATA_URL);
 
     return Object.keys(data).map((groupId) => ({
@@ -30,15 +31,15 @@ const embed = JSON.stringify({
     component: {
         type: 17,
         accent_color: 6750105,
-        components: [{ type: 9, components: [{ type: 10, content: [`## **[${group.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${group.icon}.webp` } } }],
+        components: [{ type: 9, components: [{ type: 10, content: [`## **[${group.name}](${Astro.url.href})**`, ...embedLines].join('  \n') }], accessory: { type: 11, media: { url: `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${group.icon}.webp` } } }],
     },
 });
 ---
 
-<Layout title={`${group.name} | stelladb`} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${group.icon}.webp`} description={group.name} pagefindIgnore={true} embed={embed}>
+<Layout title={`${group.name} | stelladb`} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${group.icon}.webp`} description={group.name} pagefindIgnore={true} embed={embed}>
     <SearchableGrid placeholder={`Search ${group.name} stages by id/name/weakto/resistto`} noResultsText="No cataclysm stage found.">
         {Object.entries(group.diff).map(([id, diff]) => <div class="card-item" data-id={id} data-name={diff.name} data-weakto={diff.weakTo.join(', ')} data-resistto={diff.resistTo.join(', ')}>
-            <Card href={`/cata/${groupId}/${id}`} name={diff.name} weak={diff.weakTo} resist={diff.resistTo} image={`https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} />
+            <Card href={`/cata/${groupId}/${id}`} name={diff.name} weak={diff.weakTo} resist={diff.resistTo} image={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/mapchallenge/${diff.icon}.webp`} />
         </div>)}
     </SearchableGrid>
 </Layout>

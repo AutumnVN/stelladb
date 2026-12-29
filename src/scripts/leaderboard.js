@@ -1,11 +1,12 @@
 import { packBuildData } from '@/scripts/potentialPack.js';
+import { SS_ASSETS_BASE, SS_DATA_BASE, SS_LEADERBOARD_BASE } from '@/scripts/constants.js';
 
-export const LEADERBOARD_BASE = 'https://raw.githubusercontent.com/AutumnVN/ssleaderboard/refs/heads/main';
+export const LEADERBOARD_BASE = SS_LEADERBOARD_BASE;
 export const META_URL = `${LEADERBOARD_BASE}/meta.json`;
 export const PLAYER_INDEX_URL = `${LEADERBOARD_BASE}/player.json`;
-export const PLAYER_HEAD_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/PlayerHead.json';
-export const CHARACTER_ID_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/characterid.json';
-export const CHARACTER_POTENTIAL_URL = 'https://raw.githubusercontent.com/AutumnVN/ss-data/refs/heads/main/EN/bin/CharPotential.json';
+export const PLAYER_HEAD_URL = `${SS_DATA_BASE}/EN/bin/PlayerHead.json`;
+export const CHARACTER_ID_URL = `${SS_DATA_BASE}/characterid.json`;
+export const CHARACTER_POTENTIAL_URL = `${SS_DATA_BASE}/EN/bin/CharPotential.json`;
 
 export function packTeamBuildCode(team, charCfgMap) {
     if (!Array.isArray(team?.Chars) || team.Chars.length !== 3) return null;
@@ -36,7 +37,7 @@ export function playerIconUrl(icon, playerHeadData, { cdn = true } = {}) {
     if (!iconPath) return '';
 
     const [, folder, file] = iconPath.split('/');
-    const rawUrl = `https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
+    const rawUrl = `${SS_ASSETS_BASE}/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp`;
     return cdn ? `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp` : rawUrl;
 }
 

@@ -6,24 +6,33 @@
 
 <script>
     // @ts-nocheck
+    const tabWrappers = Array.from(document.querySelectorAll('.tabs-wrapper')).filter((wrapper) => wrapper.querySelector('.tabs .tab'));
+
     function getActiveTab(tabs) {
         return Array.from(tabs).find((tab) => tab.classList.contains('active')) || tabs[0] || null;
     }
 
-    function setTabState(tab) {
+    function findTabById(tabId) {
+        if (!tabId) return null;
+        for (const wrapper of tabWrappers) {
+            const tab = wrapper.querySelector(`.tab[data-tab="${CSS.escape(tabId)}"]`);
+            if (tab) return tab;
+        }
+        return null;
+    }
+
+    function setTabState(wrapper, tab) {
         if (!tab) return;
 
-        const container = tab.closest('.tabs');
-        const localTabs = container ? container.querySelectorAll('.tab') : document.querySelectorAll('.tab');
-
-        localTabs.forEach((t) => t.classList.toggle('active', t === tab));
+        const tabs = wrapper.querySelectorAll('.tabs .tab');
+        tabs.forEach((t) => t.classList.toggle('active', t === tab));
 
         const targetPanelId = tab.dataset.tab;
         if (!targetPanelId) return;
 
-        const panels = document.querySelectorAll('.tab-panel');
-        panels.forEach((p) => {
-            p.hidden = p.id !== targetPanelId;
+        const panelIds = new Set(Array.from(tabs, (t) => t.dataset.tab).filter(Boolean));
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+            if (panelIds.has(p.id)) p.hidden = p.id !== targetPanelId;
         });
     }
 
@@ -38,12 +47,11 @@
     }
 
     function activateTabById(tabId) {
-        if (!tabId) return false;
-
-        const tab = document.querySelector(`.tab[data-tab="${CSS.escape(tabId)}"]`);
+        const tab = findTabById(tabId);
         if (!tab) return false;
 
-        setTabState(tab);
+        const wrapper = tab.closest('.tabs-wrapper');
+        setTabState(wrapper, tab);
         syncHashToTab(tab);
         return true;
     }
@@ -52,7 +60,10 @@
         const tab = e.target.closest('.tab');
         if (!tab) return;
 
-        setTabState(tab);
+        const wrapper = tab.closest('.tabs-wrapper');
+        if (!wrapper || !wrapper.querySelector('.tabs')?.contains(tab)) return;
+
+        setTabState(wrapper, tab);
         syncHashToTab(tab);
     });
 
@@ -60,13 +71,22 @@
         const hash = window.location.hash.replace(/^#/, '');
         if (activateTabById(hash)) return;
 
-        const currentTab = getActiveTab(document.querySelectorAll('.tabs .tab'));
-        setTabState(currentTab);
+        let fallbackTab = null;
+        for (const wrapper of tabWrappers) {
+            const tab = getActiveTab(wrapper.querySelectorAll('.tabs .tab'));
+            setTabState(wrapper, tab);
+            if (!fallbackTab) fallbackTab = tab;
+        }
+        if (fallbackTab) syncHashToTab(fallbackTab);
     });
 
     const initialHash = window.location.hash.replace(/^#/, '');
-    if (!activateTabById(initialHash)) {
-        const currentTab = getActiveTab(document.querySelectorAll('.tabs .tab'));
-        setTabState(currentTab);
+    const initialTab = findTabById(initialHash);
+    let fallbackTab = null;
+    for (const wrapper of tabWrappers) {
+        const tab = initialTab && wrapper.contains(initialTab) ? initialTab : getActiveTab(wrapper.querySelectorAll('.tabs .tab'));
+        setTabState(wrapper, tab);
+        if (!fallbackTab) fallbackTab = tab;
     }
+    if (!initialTab && fallbackTab) syncHashToTab(fallbackTab);
 </script>

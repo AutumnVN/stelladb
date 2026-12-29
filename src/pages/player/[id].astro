@@ -129,9 +129,10 @@ const embed = JSON.stringify({
 <script>
     // @ts-nocheck
     import { fetchJson } from '@/scripts/fetchJson.js';
-    import { CHARACTER_POTENTIAL_URL } from '@/scripts/leaderboard.js';
+    import { CHARACTER_POTENTIAL_URL, isBBSeason, playerIconUrl } from '@/scripts/leaderboard.js';
     import { loadBuildPreviewData } from '@/scripts/buildPreview.js';
     import { renderTeamCards } from '@/scripts/teamModal.js';
+    import { escapeHtml } from '@/scripts/escapeHtml.js';
 
     const modalData = JSON.parse(document.getElementById('player-modal-data').textContent);
     const { seasons, meta, playerHeadData, characterIdData } = modalData;
@@ -142,25 +143,18 @@ const embed = JSON.stringify({
     const modalClose = document.querySelector('#team-modal-close');
     const modalBackdrop = document.querySelector('#team-modal-backdrop');
 
-    function headIconUrl(icon) {
-        const iconPath = playerHeadData[icon]?.Icon;
-        if (!iconPath) return '';
-        const [, folder, file] = iconPath.split('/');
-        return `https://wsrv.nl/?url=https://raw.githubusercontent.com/AutumnVN/ssassets/refs/heads/main/export/assets/assetbundles/icon/${folder.toLowerCase()}/${file}.webp&output=webp`;
-    }
-
     let modalRequest = 0;
 
     async function openModal(entry, season) {
         const floorData = meta[season]?.floor || {};
-        const isBB = /^bb/.test(season);
-        const playerHeadUrl = headIconUrl(entry.HeadIcon);
+        const isBB = isBBSeason(season);
+        const playerHeadUrl = playerIconUrl(entry.HeadIcon, playerHeadData);
         const request = ++modalRequest;
 
         const headingHtml = `
             <div class="modal-heading">
-                ${playerHeadUrl ? `<img class="player-head modal-player-head" src="${playerHeadUrl}" alt="${entry.NickName}" width="48" height="48">` : ''}
-                <div>${entry.NickName} • Rank: ${entry.Rank}</div>
+                ${playerHeadUrl ? `<img class="player-head modal-player-head" src="${playerHeadUrl}" alt="${escapeHtml(entry.NickName)}" width="48" height="48">` : ''}
+                <div>${escapeHtml(entry.NickName)} • Rank: ${entry.Rank}</div>
             </div>
         `;
 

@@ -1,7 +1,7 @@
 ---
 import ExternalIcon from '@/components/ExternalIcon.astro';
-import 'normalize.css';
 import { SS_ASSETS_BASE } from '@/scripts/constants.js';
+import 'normalize.css';
 
 export interface Props {
     title: string;
@@ -96,7 +96,7 @@ if (import.meta.env.SSR) {
     </head>
     <body>
         <nav>
-            <a href="/" class="logo" data-astro-prefetch><span style="color: var(--red)">stella</span><span style="color: var(--text)">db</span>🎄</a>
+            <a href="/" class="logo" data-astro-prefetch>stelladb</a>
             <div class="navlinks">
                 <a href="/trekker" data-astro-prefetch>Trekker</a>
                 <a href="/disc" data-astro-prefetch>Disc</a>

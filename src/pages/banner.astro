@@ -9,12 +9,34 @@ import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
 const DATA_URL = `${SS_DATA_BASE}/gacha.json`;
 
 const data = await fetchJson(DATA_URL);
+
+const sorted = Object.entries(data)
+    .sort((a, b) => new Date(b[1].startTime) - new Date(a[1].startTime));
+
+const discByKey = new Map(
+    sorted
+        .filter(([id, banner]) => banner.type === 'disc')
+        .map(([id, banner]) => [+id % 10000, [id, banner]]),
+);
+
+const ordered = [];
+const seen = new Set();
+for (const [id, banner] of sorted) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ordered.push([id, banner]);
+
+    if (banner.type !== 'character') continue;
+    const disc = discByKey.get(+id % 10000);
+    if (!disc || seen.has(disc[0])) continue;
+    seen.add(disc[0]);
+    ordered.push(disc);
+}
 ---
 
 <Layout title="Banner | stelladb">
     <div class="banner-grid">
-        {Object.entries(data)
-            .sort((a, b) => new Date(b[1].startTime) - new Date(a[1].startTime))
+        {ordered
             .map(([id, banner]) => <section class="banner" data-json={JSON.stringify(data[id])}>
                 <div class="banner-header">
                     <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles_en/icon/gacha/${banner.icon}.webp`} target="_blank">

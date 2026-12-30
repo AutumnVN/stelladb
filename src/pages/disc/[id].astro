@@ -8,7 +8,7 @@ import Icon from '@/components/Icon.astro';
 import Stars from '@/components/Stars.astro';
 import ExternalIcon from '@/components/ExternalIcon.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
-import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
+import { SS_ASSETS_BASE, SS_COMMONEX_BASE, SS_DATA_BASE, ITEM_RARITY_ASSETS } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
     const DATA_URL = `${SS_DATA_BASE}/disc.json`;
@@ -32,6 +32,8 @@ const isUnreleased = /^\d+/.test(disc.name);
 if (!disc) {
     throw Astro.redirect('/404');
 }
+
+const rarityBgUrls = Object.fromEntries(await Promise.all(Object.entries(ITEM_RARITY_ASSETS).map(async ([rarity, asset]) => [rarity, (await getImage({ src: `${SS_COMMONEX_BASE}/${asset}.webp`, width: 104, height: 104 })).src])));
 
 const embedLines = [`${disc.star}★`, disc.element, ...disc.tag, disc.char.length && disc.char.join(', '), disc.source.length && disc.source.join(', ')].filter(Boolean);
 const embedContent = [`## **[${disc.name}](${Astro.url.href})**`, ...embedLines].join('  \n');
@@ -145,7 +147,7 @@ const embed = JSON.stringify({
                                     .map((itemName) => {
                                         const item = Object.values(itemData).find((it) => it.name === itemName);
                                         if (!item) return null;
-                                        return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
+                                        return <div style={`background: url('${rarityBgUrls[item.rarity]}') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                                             <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                         </div>;
                                     })}

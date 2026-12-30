@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import { SS_COMMONEX_BASE, STAR_ASSETS } from '@/scripts/constants.js';
 
 interface Props {
     star: number;
@@ -17,7 +18,7 @@ const offsetX = Math.floor((renderedWidth - width) / 2);
 const offsetY = Math.floor((renderedSize - size) / 2);
 ---
 
-{widths[star] ? <Image class="stars" style={`width:${renderedWidth}px;height:${renderedSize}px;margin:-${offsetY}px -${offsetX}px -${offsetY}px 0;`} src={`/${star}star.png`} width={width} height={size} alt={`${star} stars`} densities={[2]} /> : null}
+{widths[star] ? <Image class="stars" style={`width:${renderedWidth}px;height:${renderedSize}px;margin:-${offsetY}px -${offsetX}px -${offsetY}px 0;`} src={`${SS_COMMONEX_BASE}/${STAR_ASSETS[star]}.webp`} width={width} height={size} alt={`${star} stars`} densities={[2]} /> : null}
 
 <style>
     .stars {

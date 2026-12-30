@@ -1,6 +1,8 @@
 import { fetchJson } from '@/scripts/fetchJson.js';
-import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
+import { GAME_ICON_ASSETS, SS_ASSETS_BASE, SS_COMMONEX_BASE, SS_DATA_BASE, STAR_ASSETS } from '@/scripts/constants.js';
 import { escapeHtml } from '@/scripts/escapeHtml.js';
+
+const gameIconUrl = (asset) => `https://wsrv.nl/?url=${SS_COMMONEX_BASE}/${asset}.webp&output=webp`;
 
 export const BUILD_DATA_URLS = {
     charCfg: `${SS_DATA_BASE}/EN/bin/CharPotential.json`,
@@ -196,7 +198,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
             html += `<img src="${charImg}" alt="${alt}" style="position:absolute;left:${px(leftOffset)};top:${px(topOffset)};width:${px(scaledW)};height:${px(scaledH)};object-fit:cover;display:block;" />`;
             html += `<div class="tooltip-text" style="position:fixed; z-index:727;">`;
             html += `<b style="display:block;margin-bottom:6px">${charTitle}</b>`;
-            html += `<p style="margin:0">${char.star ? `<img src="/${char.star}star.png" alt="${char.star} stars" height="20" style="vertical-align:middle;margin:-1px 0;" />` : ''}<br />${char.element}${char.element ? ` <img src="/${char.element}.avif" alt="${char.element}" width="29" height="29" style="vertical-align:middle;margin:-6px -5px -6px 0;" />` : ''}<br />${char.class}${char.attackType ? ` <img src="/${char.attackType}.avif" alt="${char.attackType}" width="16" height="16" style="vertical-align:middle;" />` : ''}</p>`;
+            html += `<p style="margin:0">${char.star ? `<img src="${gameIconUrl(STAR_ASSETS[char.star])}" alt="${char.star} stars" height="20" style="vertical-align:middle;margin:-1px 0;" />` : ''}<br />${char.element}${char.element ? ` <img src="${gameIconUrl(GAME_ICON_ASSETS[char.element])}" alt="${char.element}" width="29" height="29" style="vertical-align:middle;margin:-6px -5px -6px 0;" />` : ''}<br />${char.class}${char.attackType ? ` <img src="${gameIconUrl(GAME_ICON_ASSETS[char.attackType])}" alt="${char.attackType}" width="16" height="16" style="vertical-align:middle;" />` : ''}</p>`;
             html += `</div>`;
             html += `</a>`;
         }

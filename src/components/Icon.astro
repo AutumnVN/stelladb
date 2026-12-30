@@ -1,5 +1,6 @@
 ---
 import { Image } from 'astro:assets';
+import { GAME_ICON_ASSETS, SS_COMMONEX_BASE } from '@/scripts/constants.js';
 
 interface Props {
     name: string;
@@ -15,7 +16,7 @@ const offset = Math.floor((renderedSize - size) / 2);
 const rightMargin = -offset + (scale === 1 ? 0 : 1);
 ---
 
-{name && <Image class="game-icon" style={`width:${renderedSize}px;height:${renderedSize}px;margin:-${offset}px ${rightMargin}px -${offset}px ${marginLeft}px;`} src={`/${name}.avif`} width={size} height={size} alt={name} title={title} densities={[2]} />}
+{name && <Image class="game-icon" style={`width:${renderedSize}px;height:${renderedSize}px;margin:-${offset}px ${rightMargin}px -${offset}px ${marginLeft}px;`} src={`${SS_COMMONEX_BASE}/${GAME_ICON_ASSETS[name]}.webp`} width={size} height={size} alt={name} title={title} densities={[2]} />}
 
 <style>
     .game-icon {

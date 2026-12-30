@@ -2,6 +2,7 @@
 // @ts-nocheck
 import { Image, getImage, inferRemoteSize } from 'astro:assets';
 import Icon from '@/components/Icon.astro';
+import { GAME_ICON_ASSETS, SS_COMMONEX_BASE } from '@/scripts/constants.js';
 interface Props {
     href: string;
     name?: string;
@@ -55,11 +56,11 @@ const resistList = resist ? (Array.isArray(resist) ? resist : [resist]) : [];
         {charClass && <div class={`char-info ${charClassKey}`}>
             <div class="char-class">{charClass}</div>
             {attackType && <div class="attack-type">
-                <Image src={`/${attackType}.avif`} width="16" height="16" alt={attackType} densities={[1.25]} />
+                <Image src={`${SS_COMMONEX_BASE}/${GAME_ICON_ASSETS[attackType]}.webp`} width="16" height="16" alt={attackType} densities={[1.25]} />
             </div>}
         </div>}
     </a>
-    {element && <Image class="element" src={`/${element}.avif`} width={elementSize} height={elementSize} alt={element} densities={[1.25]} />}
+    {element && <Image class="element" src={`${SS_COMMONEX_BASE}/${GAME_ICON_ASSETS[element]}.webp`} width={elementSize} height={elementSize} alt={element} densities={[1.25]} />}
 </div>
 
 <style>

@@ -9,7 +9,7 @@ import Stars from '@/components/Stars.astro';
 import ExternalIcon from '@/components/ExternalIcon.astro';
 import { fetchJson } from '@/scripts/fetchJson.js';
 import { pickHitData, pickBuffData } from '@/scripts/trekkerHitData.js';
-import { SS_ASSETS_BASE, SS_DATA_BASE } from '@/scripts/constants.js';
+import { SS_ASSETS_BASE, SS_COMMONEX_BASE, SS_DATA_BASE, ITEM_RARITY_ASSETS } from '@/scripts/constants.js';
 
 export async function getStaticPaths() {
     const DATA_URL = `${SS_DATA_BASE}/character.json`;
@@ -72,6 +72,7 @@ const SKILL_ICON_BASE = `${SS_ASSETS_BASE}/export/assets/assetbundles/ui/commone
 const skillBgUrl = (await getImage({ src: `${SKILL_ICON_BASE}/rare_character_skill_${ELEMENT_INDEX[char.element]}.webp`, width: 80, height: 80 })).src;
 const skillOverlayUrls = Object.fromEntries(await Promise.all(Object.entries(SKILL_OVERLAY_INDEX).map(async ([key, index]) => [key, (await getImage({ src: `${SKILL_ICON_BASE}/zs_character_skill_${index}.webp`, width: 48, height: 48 })).src])));
 const skillOverlayStyle = (key) => `background-color: ${ELEMENT_COLORS[char.element]}; -webkit-mask: url('${skillOverlayUrls[key]}') center/contain no-repeat; mask: url('${skillOverlayUrls[key]}') center/contain no-repeat;`;
+const rarityBgUrls = Object.fromEntries(await Promise.all(Object.entries(ITEM_RARITY_ASSETS).map(async ([rarity, asset]) => [rarity, (await getImage({ src: `${SS_COMMONEX_BASE}/${asset}.webp`, width: 104, height: 104 })).src])));
 
 function getItemBuffs(item) {
     const buffs = new Map((item.buffs || []).map((buff) => [buff.id, buff]));
@@ -1260,7 +1261,7 @@ const embed = JSON.stringify({
                                     .map((itemName) => {
                                         const item = Object.values(itemData).find((it) => it.name === itemName);
                                         if (!item) return null;
-                                        return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
+                                        return <div style={`background: url('${rarityBgUrls[item.rarity]}') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                                             <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
                                                 <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
@@ -1534,7 +1535,7 @@ const embed = JSON.stringify({
                                     .map((itemName) => {
                                         const item = Object.values(itemData).find((it) => it.name === itemName);
                                         if (!item) return null;
-                                        return <div style={`background: url('/${item.rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
+                                        return <div style={`background: url('${rarityBgUrls[item.rarity]}') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                                             <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} target="_blank">
                                                 <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${item.id}.webp`} alt={itemName} title={itemName} width="52" height="52" densities={[1.25]} />
                                             </a>
@@ -1879,7 +1880,7 @@ const embed = JSON.stringify({
                 <div class="love-gift">
                     <h2>Love gift</h2>
                     <div class="indent">
-                        {char.loveGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
+                        {char.loveGift.map((giftName) => <div style={`background: url('${rarityBgUrls[Object.values(itemData).find((it) => it.name === giftName).rarity]}') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                             <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
                                 <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>
@@ -1898,7 +1899,7 @@ const embed = JSON.stringify({
                 <div class="hate-gift">
                     <h2>Hate gift</h2>
                     <div class="indent">
-                        {char.hateGift.map((giftName) => <div style={`background: url('/${Object.values(itemData).find((it) => it.name === giftName).rarity}.avif') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
+                        {char.hateGift.map((giftName) => <div style={`background: url('${rarityBgUrls[Object.values(itemData).find((it) => it.name === giftName).rarity]}') center/cover no-repeat; width: 52px; height: 52px; display: inline-block; padding: 4px;`}>
                             <a href={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} target="_blank">
                                 <Image loading="lazy" decoding="async" src={`${SS_ASSETS_BASE}/export/assets/assetbundles/icon/item/item_${Object.values(itemData).find((it) => it.name === giftName).id}.webp`} alt={giftName} title={giftName} width="52" height="52" />
                             </a>

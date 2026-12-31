@@ -187,7 +187,7 @@ export function renderBuildPreview(preset, { characterData, word, discData, note
         const leftOffset = Math.round(-(scaledW - imgW) / 2);
         const topOffset = Math.round(-(scaledH - imgH) / 2);
 
-        html += `<div style="width:${px(cellW)};height:${px(cellH)};display:flex;justify-content:center;margin:0 auto;">`;
+        html += `<div style="width:${px(cellW)};height:${px(cellH)};display:flex;justify-content:flex-start;margin:0 auto;">`;
 
         html += `<div style="flex:none;width:${px(imgW)};height:${px(imgH)};overflow:hidden;position:relative;display:inline-block;">`;
         if (charImg) {

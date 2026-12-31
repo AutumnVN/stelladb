@@ -816,11 +816,11 @@ const embed = JSON.stringify({
             const region = el.dataset.growthRegion;
             const prevTotal = prevRegionTotal(region);
             if (!prevTotal) return;
-            const pct = Math.round((((regionData[region] || {}).Total || 0) - prevTotal) / prevTotal * 100);
+            const pct = ((((regionData[region] || {}).Total || 0) - prevTotal) / prevTotal) * 100;
             el.classList.toggle('up', pct > 0);
             el.classList.toggle('down', pct < 0);
             el.title = `${seasonName(prevId)}: ${prevTotal.toLocaleString('en-US')} players`;
-            el.textContent = ` (${pct > 0 ? '+' : ''}${pct}%)`;
+            el.textContent = ` (${pct > 0 ? '+' : ''}${pct.toFixed(2)}%)`;
         });
     }
     loadPrevSeasonGrowth();
